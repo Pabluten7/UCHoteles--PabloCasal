@@ -1,10 +1,10 @@
-# UCHoteles – Informe de la Práctica 3.1
+# UCHoteles – Informe de la Práctica 3
 
 **Procesos de la Ingeniería del Software** · 4º Grado en Ingeniería Informática · Universidad de Cantabria · Curso 2026-27
 
-Diseño de una aplicación multicapa basada en componentes: **arquitectura, diseño detallado y plan de pruebas**.
+Diseño de una aplicación multicapa basada en componentes: **arquitectura, diseño detallado y plan de pruebas** (práctica 3.1).
 
-> Documento generado a partir de los ficheros de `docs/`: `3.1-supuestos.md`, `3.1-arquitectura.md`, `3.1-diseno-detallado.md` y `3.1-plan-pruebas.md`. Si se cambia uno de ellos, hay que volver a generar el informe. Los diagramas están en `docs/diagramas/` (texto PlantUML). Para la versión final en PDF se sustituyen por sus imágenes.
+> Documento generado con `docs/generar_informe.py` a partir de `3.1-supuestos.md`, `3.1-arquitectura.md`, `3.1-diseno-detallado.md` y `3.1-plan-pruebas.md`. Si se cambia uno de ellos, se vuelve a generar. Los diagramas son las imágenes exportadas del modelo StarUML `docs/modelo/UCHoteles-diseno.mdj`.
 
 ## Índice
 
@@ -39,9 +39,9 @@ El análisis completo está en `docs/3.1-analisis-especificacion.md`.
 | CU-09 | Añadir tipo de habitación en hotel | Gerente | «include» Consultar hotel |
 | CU-10 | Eliminar tipo de habitación en hotel | Gerente | «include» Consultar hotel |
 
-**Dominio (Figura 1).** Clases `Hotel`, `Habitacion` (tipo de habitación de un hotel), `Reserva`, la clase asociación `ReservaTipoHabitacion`, `DatosCliente` y `DatosPago`. Enumeraciones `Categoria`, `TipoHabitacion` y `TipoTarjeta`.
+**Dominio (Figura 1 de la especificación).** Clases `Hotel`, `Habitacion` (tipo de habitación de un hotel), `Reserva`, la clase asociación `ReservaTipoHabitacion`, `DatosCliente` y `DatosPago`. Enumeraciones `Categoria`, `TipoHabitacion` y `TipoTarjeta`.
 
-**Despliegue (Figura 5).** Un único `UCHoteles.ear`, en GlassFish, con `UCHotelesWeb.war`, `UCHotelesBusiness.jar`, `UCHotelesDAO.jar` y `UCHotelesCommon.jar`. Los datos se guardan en MySQL Server.
+**Despliegue (Figura 5 de la especificación).** Un único `UCHoteles.ear`, en GlassFish, con `UCHotelesWeb.war`, `UCHotelesBusiness.jar`, `UCHotelesDAO.jar` y `UCHotelesCommon.jar`. Los datos se guardan en MySQL Server.
 
 **Puntos abiertos.** La especificación deja 13 dudas: tipos de los atributos, multiplicidades, cálculo de disponibilidad por fechas, bloqueo de 10 minutos, fórmula del importe, discrepancias con la interfaz propuesta, etc. Se resuelven con los supuestos de la sección 2.
 
@@ -117,14 +117,12 @@ Arquitectura de **tres capas basada en componentes** e **independiente de la tec
 
 Parte de `3.1-analisis-especificacion.md` y de los supuestos de `3.1-supuestos.md` (S1–S20).
 
-Diagramas (texto PlantUML en `docs/diagramas/`):
+Diagramas: modelo StarUML `docs/modelo/UCHoteles-diseno.mdj`, con sus imágenes exportadas en `docs/diagramas/`.
 
-| Fichero | Contenido |
-|---|---|
-| `3.1-componentes.puml` | Diagrama de componentes de las tres capas con sus interfaces proporcionadas y requeridas |
-| `3.1-interfaces-negocio.puml` | Especificación de las interfaces de negocio |
-| `3.1-interfaces-dao.puml` | Especificación de las interfaces DAO |
-| `3.1-tipos-y-excepciones.puml` | Tipo de datos `DisponibilidadHabitacion` y excepciones usadas por las interfaces |
+| Diagrama del modelo | Imagen | Contenido |
+|---|---|---|
+| *1. Arquitectura - Componentes* | `3.1-componentes.png` | Componentes de las tres capas con sus interfaces proporcionadas y requeridas |
+| *2. Arquitectura - Interfaces* | `3.1-interfaces.png` | Interfaces completamente especificadas, tipo de datos `DisponibilidadHabitacion` y excepciones |
 
 ---
 
@@ -145,18 +143,9 @@ Reglas de dependencia:
 
 ### 3.2 Diagrama de componentes
 
-Ver `docs/diagramas/3.1-componentes.puml`.
+![Figura 1. Arquitectura de 3 capas: diagrama de componentes](diagramas/3.1-componentes.png)
 
-```
- CAPA DE PRESENTACIÓN       CAPA DE NEGOCIO                                CAPA DAO
-
- VistaUsuario ──( IConsultaHoteles ───────○── GestionHoteles  ──( IHotelesDAO  ──○── HotelesDAO
-      │       ──( IRealizarReserva ───────○── ProcesoReserva  ──( IReservasDAO ──○── ReservasDAO
-      │       ──( IGestionReservas ───────○── GestionReservas
- VistaGerente ──( IConsultaHoteles             (los tres componentes de negocio requieren
-              ──( IConsultaReservasHotel ─○── GestionReservas      IHotelesDAO e IReservasDAO)
-              ──( IGestionHoteles ────────○── GestionHoteles
-```
+Organización por capas, de izquierda a derecha: presentación (`VistaUsuario`, `VistaGerente`), interfaces de negocio, negocio (`ProcesoReserva`, `GestionHoteles`, `GestionReservas`), interfaces DAO y DAO (`HotelesDAO`, `ReservasDAO`).
 
 #### 3.2.1 Componentes, interfaces proporcionadas y requeridas
 
@@ -199,6 +188,8 @@ Ver `docs/diagramas/3.1-componentes.puml`.
 ---
 
 ### 3.3 Especificación de las interfaces
+
+![Figura 2. Interfaces completamente especificadas, tipo de datos y excepciones](diagramas/3.1-interfaces.png)
 
 Notación: `T [0..1]` significa que la operación puede no devolver valor (no encontrado), `T [*]` es una colección que puede estar vacía y `T [1..*]` es una colección con al menos un elemento.
 
@@ -275,7 +266,7 @@ Las operaciones DAO solo guardan y recuperan datos. Todas pueden lanzar `AccesoD
 
 ### 3.4 Tipos usados por las interfaces
 
-Ver `docs/diagramas/3.1-tipos-y-excepciones.puml`.
+Aparecen en la Figura 2.
 
 - **Clases del dominio** (Figura 1 de la especificación): `Hotel`, `Habitacion`, `Reserva`, `ReservaTipoHabitacion`, `DatosCliente`, `DatosPago`, `Categoria`, `TipoHabitacion` y `TipoTarjeta`. El diseño detallado les añade lo que falta: tipos de atributos, multiplicidades, navegabilidad e identificadores. Por ejemplo, el `id` de `Hotel` que usa `hotelPorId`.
 - **`DisponibilidadHabitacion`** (tipo de datos nuevo): `habitacion : Habitacion` (tipo y precio por noche) y `libres : Integer` (libres en las fechas consultadas). Hace falta porque "libres" depende de las fechas y no se puede guardar en `Habitacion` (S1).
@@ -325,14 +316,11 @@ Los 10 casos de uso tienen soporte. Cada operación de negocio la usa al menos u
 
 ---
 
-### 3.7 Cómo ver los diagramas
+### 3.7 Modelo y diagramas
 
-Los `.puml` son texto. Para verlos como imagen hace falta un renderizador de PlantUML. No hay ninguno instalado en el equipo, aunque Java 21 sí está. Opciones:
-
-1. **Extensión PlantUML de VS Code** (o el plugin de IntelliJ), con previsualización. Necesita descargar la extensión y `plantuml.jar` (o usar el servidor público).
-2. **`plantuml.jar`** (~10 MB) con Java 21: `java -jar plantuml.jar docs/diagramas/*.puml` genera PNG/SVG en local, sin instalar nada más.
-3. **Servidor web de PlantUML** (plantuml.com/plantuml): pegar el texto y descargar la imagen. No se descarga nada, pero el diagrama se envía a un servidor externo.
-4. **Pasarlo a StarUML** a mano a partir de estos diagramas. La práctica admite entregar el diseño como modelo StarUML o como PDF.
+- **Modelo StarUML:** `docs/modelo/UCHoteles-diseno.mdj`. Se abre con StarUML (*File > Open*). Contiene los paquetes *Arquitectura*, *Dominio* y *Excepciones* y los diagramas *1. Arquitectura - Componentes*, *2. Arquitectura - Interfaces* y *3. Diseño detallado*. Las operaciones incluyen sus excepciones (*raisedExceptions*).
+- **Generación:** el modelo lo crea `docs/modelo/generar_mdj.py` a partir de esta especificación. Si se cambia el diseño, se modifica el script y se vuelve a ejecutar.
+- **Imágenes:** se exportan con StarUML (`StarUML.exe image docs/modelo/UCHoteles-diseno.mdj -f png`) a `docs/diagramas/`.
 
 ---
 
@@ -342,7 +330,9 @@ Paso 3 del enunciado: el diagrama de clases **refina el modelo de dominio** de l
 
 El diseño es **independiente de la tecnología**. Los tipos son tipos UML (`String`, `Integer`, `Real`, `Boolean`) más `Date` para las fechas. Los nombres coinciden con los de `3.1-arquitectura.md`, y las referencias S1–S20 remiten a `3.1-supuestos.md`.
 
-Diagrama: `docs/diagramas/diseno-detallado.puml`. Las excepciones están en `docs/diagramas/3.1-tipos-y-excepciones.puml`.
+Diagrama *3. Diseño detallado* del modelo StarUML `docs/modelo/UCHoteles-diseno.mdj` (Figura 3). Las excepciones están en la Figura 2 de la arquitectura.
+
+![Figura 3. Diseño detallado: diagrama de clases](diagramas/3.1-diseno-detallado.png)
 
 ---
 

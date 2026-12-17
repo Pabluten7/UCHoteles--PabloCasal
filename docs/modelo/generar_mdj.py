@@ -187,8 +187,14 @@ for n, ps, r, m in [('creaReserva', [('reserva', Reserva)], Reserva, None), ('mo
     operacion(IReservasDAO, n, ps, r, m, [AccesoDatos])
 
 # --- arquitectura: componentes
+# Un paquete por capa: los componentes de cada capa se agrupan en él (en el modelo y en el diagrama 1).
+pk_pre = add(pk_arq, el('UMLPackage', pk_arq, name='Presentación'))
+pk_neg = add(pk_arq, el('UMLPackage', pk_arq, name='Negocio'))
+pk_dao = add(pk_arq, el('UMLPackage', pk_arq, name='Acceso a datos'))
+
 def componente(name, doc=None):
-    c = add(pk_arq, el('UMLComponent', pk_arq, name=name))
+    pkg = pk_pre if doc.startswith('Capa de presentación') else pk_neg if doc.startswith('Capa de negocio') else pk_dao
+    c = add(pkg, el('UMLComponent', pkg, name=name))
     if doc:
         c['documentation'] = doc
     return c
@@ -414,24 +420,52 @@ index(project)
 # --- Diagrama 1: componentes
 d_comp = add(pk_arq, el('UMLComponentDiagram', pk_arq, name='1. Arquitectura - Componentes'))
 d_comp['ownedViews'] = []
-X_VISTA, X_IN, X_NEG, X_ID, X_DAO = 40, 330, 600, 930, 1170
+# Columnas de izquierda a derecha: capa de presentación | interfaces de negocio | capa de negocio |
+# interfaces DAO | capa DAO. El orden vertical está elegido para que se crucen las menos líneas posibles:
+# cada componente de negocio queda a la altura de las interfaces que proporciona.
+X_PRE, X_IN, X_NEG, X_ID, X_DAO = 60, 340, 560, 900, 1060
 pos = [
-    (VistaUsuario, (X_VISTA, 110)), (VistaGerente, (X_VISTA, 330)),
-    (IRealizarReserva, (X_IN, 20)), (IConsultaHoteles, (X_IN, 120)), (IGestionHoteles, (X_IN, 220)),
-    (IGestionReservas, (X_IN, 320)), (IConsultaReservasHotel, (X_IN, 420)),
-    (ProcesoReserva, (X_NEG, 30)), (GestionHoteles, (X_NEG, 175)), (GestionReservas, (X_NEG, 370)),
-    (IHotelesDAO, (X_ID, 110)), (IReservasDAO, (X_ID, 290)),
-    (HotelesDAO, (X_DAO, 120)), (ReservasDAO, (X_DAO, 300)),
+    (VistaUsuario, (X_PRE, 150)), (VistaGerente, (X_PRE, 390)),
+    (IRealizarReserva, (X_IN, 60)), (IGestionReservas, (X_IN, 170)), (IConsultaReservasHotel, (X_IN, 280)),
+    (IConsultaHoteles, (X_IN, 390)), (IGestionHoteles, (X_IN, 500)),
+    (ProcesoReserva, (X_NEG, 65)), (GestionReservas, (X_NEG, 230)), (GestionHoteles, (X_NEG, 450)),
+    (IReservasDAO, (X_ID, 150)), (IHotelesDAO, (X_ID, 380)),
+    (ReservasDAO, (X_DAO, 155)), (HotelesDAO, (X_DAO, 385)),
 ]
+capas = [(pk_pre, [VistaUsuario, VistaGerente]), (pk_neg, [ProcesoReserva, GestionReservas, GestionHoteles]),
+         (pk_dao, [ReservasDAO, HotelesDAO])]
+comp_w = max(text_w(c['name'], True) + 40 for _, cs in capas for c in cs)
+pkg_view = {}
+for pkg, cs in capas:  # los paquetes van primero para quedar detrás de los componentes
+    pv = {'_type': 'UMLPackageView', '_id': nid(), '_parent': ref(d_comp), 'model': ref(pkg)}
+    nc, _ = name_compartment(pv, pkg, 0, 0, 10)
+    pv['subViews'] = [nc]
+    pv.update({'font': FONT, 'containerChangeable': True, 'nameCompartment': ref(nc), 'containedViews': []})
+    add(d_comp, pv, 'ownedViews')
+    pkg_view[pkg['_id']] = pv
 vc = {}
 for m, (x, y) in pos:
     if m['_type'] == 'UMLComponent':
-        vc[m['_id']] = classifier_view('UMLComponentView', d_comp, m, x, y, w=text_w(m['name'], True) + 40,
-                                       show_attrs=False, show_ops=False, fixed=(text_w(m['name'], True) + 40, 45))
+        vc[m['_id']] = classifier_view('UMLComponentView', d_comp, m, x, y, w=comp_w,
+                                       show_attrs=False, show_ops=False, fixed=(comp_w, 45))
     else:
         vc[m['_id']] = classifier_view('UMLInterfaceView', d_comp, m, x, y, w=text_w(m['name'], True),
                                        stereo='«interface»', show_attrs=False, show_ops=False,
                                        stereotypeDisplay='icon', fixed=(text_w(m['name'], True), 49))
+for pkg, cs in capas:
+    pv = pkg_view[pkg['_id']]
+    vs = [vc[c['_id']] for c in cs]
+    x1 = min(v['left'] for v in vs) - 30
+    y1 = min(v['top'] for v in vs) - 55
+    x2 = max(v['left'] + v['width'] for v in vs) + 30
+    y2 = max(v['top'] + v['height'] for v in vs) + 30
+    pv.update({'left': x1, 'top': y1, 'width': x2 - x1, 'height': y2 - y1})
+    nc = BY_ID.get(pv['nameCompartment']['$ref']) or pv['subViews'][0]
+    _shift(nc, x1, y1 + 15)
+    nc['width'] = x2 - x1
+    for v in vs:
+        pv['containedViews'].append(ref(v))
+        v['containerView'] = ref(pv)
 for c, i, r in rel_prov:
     simple_edge('UMLInterfaceRealizationView', d_comp, r, vc[c['_id']], vc[i['_id']])
 for c, i, r in rel_req:

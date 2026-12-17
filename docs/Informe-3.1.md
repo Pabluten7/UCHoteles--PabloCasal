@@ -145,7 +145,9 @@ Reglas de dependencia:
 
 ![Figura 1. Arquitectura de 3 capas: diagrama de componentes](diagramas/3.1-componentes.png)
 
-Organización por capas, de izquierda a derecha: presentación (`VistaUsuario`, `VistaGerente`), interfaces de negocio, negocio (`ProcesoReserva`, `GestionHoteles`, `GestionReservas`), interfaces DAO y DAO (`HotelesDAO`, `ReservasDAO`).
+Cada capa es un paquete: *Presentación* (`VistaUsuario`, `VistaGerente`), *Negocio* (`ProcesoReserva`, `GestionReservas`, `GestionHoteles`) y *Acceso a datos* (`ReservasDAO`, `HotelesDAO`). Entre presentación y negocio están las interfaces de negocio, y entre negocio y DAO, las interfaces DAO.
+
+Cómo se lee: la línea de un componente a un círculo es una **interfaz proporcionada** (realización, *lollipop*). La línea de un componente que acaba en el semicírculo que abraza ese círculo es una **interfaz requerida** (dependencia de uso, *socket*). Es la notación UML 2 de ensamblaje *ball-and-socket*. Los componentes de cada capa están ordenados para cruzar el menor número de líneas. Entre negocio y DAO quedan 3 cruces, que es el mínimo posible: los tres componentes de negocio necesitan las dos interfaces DAO.
 
 #### 3.2.1 Componentes, interfaces proporcionadas y requeridas
 
@@ -318,7 +320,7 @@ Los 10 casos de uso tienen soporte. Cada operación de negocio la usa al menos u
 
 ### 3.7 Modelo y diagramas
 
-- **Modelo StarUML:** `docs/modelo/UCHoteles-diseno.mdj`. Se abre con StarUML (*File > Open*). Contiene los paquetes *Arquitectura*, *Dominio* y *Excepciones* y los diagramas *1. Arquitectura - Componentes*, *2. Arquitectura - Interfaces* y *3. Diseño detallado*. Las operaciones incluyen sus excepciones (*raisedExceptions*).
+- **Modelo StarUML:** `docs/modelo/UCHoteles-diseno.mdj`. Se abre con StarUML (*File > Open*). Contiene los paquetes *Arquitectura* (con un subpaquete por capa: *Presentación*, *Negocio* y *Acceso a datos*), *Dominio* y *Excepciones* y los diagramas *1. Arquitectura - Componentes*, *2. Arquitectura - Interfaces* y *3. Diseño detallado*. Las operaciones incluyen sus excepciones (*raisedExceptions*).
 - **Generación:** el modelo lo crea `docs/modelo/generar_mdj.py` a partir de esta especificación. Si se cambia el diseño, se modifica el script y se vuelve a ejecutar.
 - **Imágenes:** se exportan con StarUML (`StarUML.exe image docs/modelo/UCHoteles-diseno.mdj -f png`) a `docs/diagramas/`.
 

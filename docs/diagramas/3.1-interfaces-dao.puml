@@ -1,0 +1,27 @@
+@startuml 3.1-interfaces-dao
+' Práctica 3.1 - UCHoteles - Interfaces de la capa DAO (CRUD completo + consultas simples)
+skinparam classAttributeIconSize 0
+hide empty members
+hide circle
+
+interface IHotelesDAO {
+  +creaHotel(hotel : Hotel) : Hotel
+  +modificaHotel(hotel : Hotel) : Hotel
+  +eliminaHotel(hotel : Hotel) : Hotel
+  +hotelPorId(id : Integer) : Hotel [0..1]
+  +hotelPorNombre(nombre : String) : Hotel [0..1]
+  +hotelesPorLocalidad(localidad : String) : Hotel [*]
+  +hoteles() : Hotel [*]
+}
+
+interface IReservasDAO {
+  +creaReserva(reserva : Reserva) : Reserva
+  +modificaReserva(reserva : Reserva) : Reserva
+  +eliminaReserva(reserva : Reserva) : Reserva
+  +reservaPorId(id : Integer) : Reserva [0..1]
+  +reservasPorHotel(hotel : Hotel) : Reserva [*]
+  +reservas() : Reserva [*]
+}
+
+IHotelesDAO -[hidden]down- IReservasDAO
+@enduml

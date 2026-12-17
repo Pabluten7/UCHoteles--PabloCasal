@@ -1,0 +1,37 @@
+@startuml 3.1-interfaces-negocio
+' Práctica 3.1 - UCHoteles - Interfaces de la capa de negocio (completamente especificadas)
+skinparam classAttributeIconSize 0
+hide empty members
+hide circle
+
+interface IConsultaHoteles {
+  +hotelPorNombre(nombre : String) : Hotel [0..1]
+  +hotelesPorLocalidad(localidad : String) : Hotel [*]
+}
+
+interface IGestionHoteles {
+  +anhadirTipoHabitacion(nombreHotel : String, habitacion : Habitacion) : Hotel
+  +modificarHabitaciones(nombreHotel : String, habitaciones : Habitacion [1..*]) : Hotel
+  +eliminarTipoHabitacion(nombreHotel : String, tipo : TipoHabitacion) : Hotel
+}
+
+interface IRealizarReserva {
+  +consultarDisponibilidad(nombreHotel : String, fechaEntrada : Date, fechaSalida : Date) : DisponibilidadHabitacion [*]
+  +seleccionarHabitaciones(seleccion : ReservaTipoHabitacion [1..*]) : Real
+  +confirmarReserva(cliente : DatosCliente, pago : DatosPago) : Integer
+}
+
+interface IGestionReservas {
+  +consultarReserva(idReserva : Integer, dni : String) : Reserva [0..1]
+  +cancelarReserva(idReserva : Integer, dni : String) : Reserva [0..1]
+}
+
+interface IConsultaReservasHotel {
+  +reservasHotel(nombreHotel : String) : Reserva [*] {ordered}
+}
+
+IConsultaHoteles -[hidden]down- IGestionHoteles
+IGestionHoteles -[hidden]down- IRealizarReserva
+IRealizarReserva -[hidden]down- IGestionReservas
+IGestionReservas -[hidden]down- IConsultaReservasHotel
+@enduml

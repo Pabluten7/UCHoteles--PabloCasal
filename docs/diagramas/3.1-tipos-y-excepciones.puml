@@ -1,0 +1,25 @@
+@startuml 3.1-tipos-y-excepciones
+' Práctica 3.1 - UCHoteles - Tipos usados por las interfaces que no están en el
+' modelo de dominio: un tipo de datos y las excepciones que lanzan las operaciones.
+skinparam classAttributeIconSize 0
+hide empty members
+hide circle
+
+class DisponibilidadHabitacion <<dataType>> {
+  +habitacion : Habitacion
+  +libres : Integer
+}
+
+package "Excepciones" {
+  class AccesoDatosException
+  class OperacionNoValidaException {
+    +motivo : String
+  }
+  class HabitacionNoDisponibleException {
+    +tipo : TipoHabitacion
+  }
+  class BloqueoCaducadoException
+  class ReservaNoAccesibleException
+  class LimiteCancelacionException
+}
+@enduml

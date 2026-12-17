@@ -1,0 +1,59 @@
+@startuml 3.1-componentes
+' Práctica 3.1 - UCHoteles - Arquitectura de 3 capas basada en componentes
+' Diagrama de componentes UML 2: interfaces proporcionadas (círculo) y
+' requeridas (semicírculo). Independiente de la tecnología.
+skinparam componentStyle uml2
+left to right direction
+hide stereotype
+
+package "Capa de presentación" {
+  component VistaUsuario
+  component VistaGerente
+}
+
+package "Capa de negocio" {
+  component GestionHoteles
+  component ProcesoReserva
+  component GestionReservas
+
+  interface IConsultaHoteles
+  interface IGestionHoteles
+  interface IRealizarReserva
+  interface IGestionReservas
+  interface IConsultaReservasHotel
+}
+
+package "Capa de acceso a datos (DAO)" {
+  component HotelesDAO
+  component ReservasDAO
+
+  interface IHotelesDAO
+  interface IReservasDAO
+}
+
+' --- Interfaces proporcionadas ---
+GestionHoteles -- IConsultaHoteles
+GestionHoteles -- IGestionHoteles
+ProcesoReserva -- IRealizarReserva
+GestionReservas -- IGestionReservas
+GestionReservas -- IConsultaReservasHotel
+HotelesDAO -- IHotelesDAO
+ReservasDAO -- IReservasDAO
+
+' --- Interfaces requeridas ---
+' Presentación -> negocio
+VistaUsuario --( IConsultaHoteles
+VistaUsuario --( IRealizarReserva
+VistaUsuario --( IGestionReservas
+VistaGerente --( IConsultaHoteles
+VistaGerente --( IConsultaReservasHotel
+VistaGerente --( IGestionHoteles
+
+' Negocio -> DAO
+GestionHoteles --( IHotelesDAO
+GestionHoteles --( IReservasDAO
+ProcesoReserva --( IHotelesDAO
+ProcesoReserva --( IReservasDAO
+GestionReservas --( IHotelesDAO
+GestionReservas --( IReservasDAO
+@enduml

@@ -1,0 +1,656 @@
+# UCHoteles – Informe de la Práctica 3
+
+**Procesos de la Ingeniería del Software** · 4º Grado en Ingeniería Informática · Universidad de Cantabria · Curso 2026-27
+
+Diseño de una aplicación multicapa basada en componentes: **arquitectura, diseño detallado y plan de pruebas** (práctica 3.1).
+
+> Documento generado con `docs/generar_informe.py` a partir de `3.1-supuestos.md`, `3.1-arquitectura.md`, `3.1-diseno-detallado.md` y `3.1-plan-pruebas.md`. Si se cambia uno de ellos, se vuelve a generar. Los diagramas son las imágenes exportadas del modelo StarUML `docs/modelo/UCHoteles-diseno.mdj`.
+
+## Índice
+
+1. Resumen del análisis de la especificación
+2. Supuestos
+3. Arquitectura
+4. Diseño detallado y comprobación de los casos de uso
+5. Plan de pruebas
+
+---
+
+## 1. Resumen del análisis de la especificación
+
+El análisis completo está en `docs/3.1-analisis-especificacion.md`.
+
+**Sistema.** UCHoteles gestiona la reserva de habitaciones de una cadena hotelera desde una web. Cualquier usuario puede reservar y gestionar sus reservas. Los gerentes, además, gestionan los hoteles. La aplicación móvil no forma parte de la práctica.
+
+**Actores.** *Usuario* y *Gerente Hotel*. El gerente especializa al usuario.
+
+**Casos de uso.**
+
+| Id | Caso de uso | Actor | Relaciones |
+|---|---|---|---|
+| CU-01 | Buscar hotel por nombre | Usuario | Especializa *Buscar hotel* |
+| CU-02 | Buscar hotel por localidad | Usuario | Especializa *Buscar hotel* |
+| CU-03 | Reservar | Usuario | «include» Buscar hotel |
+| CU-04 | Consultar reserva | Usuario | — |
+| CU-05 | Cancelar reserva | Usuario | «include» Consultar reserva |
+| CU-06 | Consultar hotel | Gerente | — |
+| CU-07 | Consultar reservas por hotel | Gerente | «include» Consultar hotel |
+| CU-08 | Modificar habitaciones disponibles | Gerente | «include» Consultar hotel |
+| CU-09 | Añadir tipo de habitación en hotel | Gerente | «include» Consultar hotel |
+| CU-10 | Eliminar tipo de habitación en hotel | Gerente | «include» Consultar hotel |
+
+**Dominio (Figura 1 de la especificación).** Clases `Hotel`, `Habitacion` (tipo de habitación de un hotel), `Reserva`, la clase asociación `ReservaTipoHabitacion`, `DatosCliente` y `DatosPago`. Enumeraciones `Categoria`, `TipoHabitacion` y `TipoTarjeta`.
+
+**Despliegue (Figura 5 de la especificación).** Un único `UCHoteles.ear`, en GlassFish, con `UCHotelesWeb.war`, `UCHotelesBusiness.jar`, `UCHotelesDAO.jar` y `UCHotelesCommon.jar`. Los datos se guardan en MySQL Server.
+
+**Puntos abiertos.** La especificación deja 13 dudas: tipos de los atributos, multiplicidades, cálculo de disponibilidad por fechas, bloqueo de 10 minutos, fórmula del importe, discrepancias con la interfaz propuesta, etc. Se resuelven con los supuestos de la sección 2.
+
+
+---
+
+## 2. Supuestos
+
+La especificación (`ps-2627-p3-especificacion.pdf` y `UCHoteles.mdj`) deja varios puntos abiertos. Están recogidos en la sección 7 de `3.1-analisis-especificacion.md`. Este documento fija cómo se resuelven en el diseño. Cada supuesto indica de qué duda del análisis procede.
+
+Todos estos supuestos se reflejan en la arquitectura (`3.1-arquitectura.md`), el diseño detallado y el plan de pruebas.
+
+---
+
+### 2.1 Supuestos principales
+
+#### S1. Habitaciones libres en unas fechas (duda 3)
+
+`Habitacion.disponibles` es el número total de habitaciones de ese tipo que el hotel ofrece. Las **habitaciones libres** de un tipo para unas fechas se calculan así:
+
+> libres(tipo, entrada, salida) = `disponibles` − Σ `numHabitaciones` de ese tipo en las reservas del hotel cuyas fechas **se solapan** con [entrada, salida)
+
+- Dos estancias se solapan si `entrada1 < salida2` y `entrada2 < salida1`. El día de salida no cuenta como noche ocupada, así que una reserva que sale el día 10 no choca con otra que entra el día 10.
+- El cálculo es lógica de negocio. Lo hace la capa de negocio con los datos que le da la capa DAO. La capa DAO solo hace consultas simples.
+- Si todos los tipos del hotel tienen 0 libres, se muestra "No hay disponibilidad, pruebe otras fechas" (CU-03, 4a).
+
+#### S2. Bloqueo de 10 minutos (duda 4)
+
+- La selección de habitaciones la guarda un **componente de negocio con estado**. Cada cliente tiene su propia instancia mientras dura el proceso de reserva.
+- En el paso 7 de CU-03 el componente comprueba que hay habitaciones suficientes, guarda la selección y anota la hora. **Esa selección retenida es el bloqueo.**
+- **La reserva solo se guarda en la base de datos cuando el cliente confirma** (paso 10). Antes de guardarla se vuelve a comprobar la disponibilidad.
+- Si pasan más de 10 minutos entre la selección y la confirmación, la selección caduca y el cliente tiene que volver a seleccionar. La especificación no da texto para este caso, así que se usa "Tiempo de bloqueo agotado, vuelva a seleccionar las habitaciones".
+- **Limitación aceptada:** no se reservan las habitaciones en la base de datos durante esos 10 minutos. Otro cliente podría ocuparlas antes de la confirmación. En ese caso, la comprobación final lo detecta y se muestra "Habitación de tipo XXXX no disponible". Un bloqueo temporal real queda fuera del alcance de la práctica y se deja indicado como supuesto.
+
+#### S3. Importe de la reserva (duda 5)
+
+`/importe` es un atributo derivado:
+
+> importe = Σ (`precioPorNoche` × `numHabitaciones` × noches), sumando cada tipo de habitación de la reserva
+
+- noches = número de días entre `fechaEntrada` y `fechaSalida`.
+- Se usa el precio por noche vigente en el momento de reservar.
+
+---
+
+### 2.2 Supuestos menores
+
+| Nº | Duda | Supuesto |
+|---|---|---|
+| S4 | 1. Tipos de los atributos | Se fijan en el diseño detallado. En la arquitectura se usan tipos independientes de la tecnología (`String`, `Integer`, `Real`, `Boolean`, `Date`) y las clases del dominio. |
+| S5 | 2. Multiplicidades que faltan | Donde el modelo no indica multiplicidad se toma **1**. Se revisan todas en el diseño detallado. |
+| S6 | — (CU-03) | Fechas válidas: `fechaEntrada` no es anterior a hoy y `fechaSalida` es posterior a `fechaEntrada` (al menos 1 noche). |
+| S7 | — (CU-03, paso 10) | El identificador único de la reserva es un número que genera el sistema al guardarla. |
+| S8 | 6. Datos del cliente | Manda el modelo de dominio: `DatosCliente` (dni, nombre, primer y segundo apellido, email) y `DatosPago` (tipo de tarjeta, número, cvc, mes y año de caducidad). La interfaz de la página 7 es solo una propuesta. No se valida la tarjeta contra ningún sistema externo. |
+| S9 | 7. Interfaz propuesta | No se incluye el tipo «Triple» (no está en `TipoHabitacion`) ni la opción *Modificar Reserva* (no hay caso de uso). La pantalla de reservas pide **id y DNI**, como dice CU-04. La lista de hoteles muestra **nombre, categoría y dirección**, como dicen CU-01 y CU-02. |
+| S10 | 8. Nombres de casos de uso | Se usan los nombres del texto de la especificación. Los del diagrama se tratan como alias. |
+| S11 | 9. Mensajes sin texto | Para CU-08 (7a) y CU-10 (5a) se usa el mensaje "Operación no válida", acompañado del motivo. |
+| S12 | 10. Búsqueda por nombre | La búsqueda es exacta. El nombre del hotel es único y lo identifica. La búsqueda por localidad también es exacta. |
+| S13 | 11. Gerente y hotel | En 3.1 no se restringe qué hotel gestiona cada gerente. El control de acceso se trata en la 3.5 (seguridad). |
+| S14 | 12. Eliminar un tipo con reservas | No se puede eliminar un tipo de habitación si **alguna reserva** lo incluye. Así ninguna reserva guardada queda apuntando a un tipo que ya no existe. En ese caso se muestra el error de CU-10 (5a). |
+| S15 | — (CU-08) | Al modificar: el precio por noche tiene que ser mayor que 0 y `disponibles` no puede ser negativo. Si no se cumple, se muestra el error de CU-08 (7a). |
+| S16 | — (CU-09) | No se puede añadir un tipo que ya existe en el hotel. Los datos tienen que cumplir lo mismo que en S15. Si no, se muestra un error de operación no válida. |
+| S17 | — (CU-05) | La cancelación se permite si faltan **2 días o más** para la fecha de entrada (hoy ≤ `fechaEntrada` − 2 días). Si faltan menos, se muestra "Límite de cancelación de reserva sobrepasado". |
+| S18 | — (CU-07) | Las reservas de un hotel se ordenan por `fechaEntrada` ascendente. |
+| S19 | 13. Elementos sobrantes del `.mdj` | Se toman como válidas las figuras del PDF. *Login* y *Gestión de acceso* quedan para la 3.5. |
+| S20 | — (todos) | "Error en acceso a datos" se muestra ante cualquier fallo de la capa de persistencia. |
+
+---
+
+## 3. Arquitectura
+
+Arquitectura de **tres capas basada en componentes** e **independiente de la tecnología**. El diagrama de componentes sigue UML 2 estándar: cada componente muestra sus **interfaces proporcionadas** (círculo) y **requeridas** (semicírculo), y todas las interfaces están especificadas por completo (operaciones, parámetros, retorno y excepciones).
+
+Parte de `3.1-analisis-especificacion.md` y de los supuestos de `3.1-supuestos.md` (S1–S20).
+
+Diagramas: modelo StarUML `docs/modelo/UCHoteles-diseno.mdj`, con sus imágenes exportadas en `docs/diagramas/`.
+
+| Diagrama del modelo | Imagen | Contenido |
+|---|---|---|
+| *1. Arquitectura - Componentes* | `3.1-componentes.png` | Componentes de las tres capas con sus interfaces proporcionadas y requeridas |
+| *2. Arquitectura - Interfaces* | `3.1-interfaces.png` | Interfaces completamente especificadas, tipo de datos `DisponibilidadHabitacion` y excepciones |
+
+---
+
+### 3.1 Visión general
+
+| Capa | Componentes | Responsabilidad |
+|---|---|---|
+| Presentación | `VistaUsuario`, `VistaGerente` | Interacción con cada actor: recoger datos, invocar operaciones de negocio y mostrar resultados y mensajes de error. Sin lógica de negocio. |
+| Negocio | `GestionHoteles`, `ProcesoReserva`, `GestionReservas` | Reglas de negocio: búsqueda de hoteles, cálculo de habitaciones libres e importe, bloqueo de la selección, validaciones, cancelación con límite de 2 días y gestión de tipos de habitación. |
+| Acceso a datos (DAO) | `HotelesDAO`, `ReservasDAO` | Persistencia de las entidades raíz del dominio: CRUD completo y consultas simples. **Sin lógica de negocio.** |
+
+Reglas de dependencia:
+
+- Cada capa solo usa la capa inmediatamente inferior y solo a través de sus interfaces. La presentación nunca accede a la capa DAO.
+- Las clases del dominio (`Hotel`, `Habitacion`, `Reserva`, `ReservaTipoHabitacion`, `DatosCliente`, `DatosPago` y las enumeraciones) son los datos que viajan entre capas. Lo mismo ocurre con el tipo `DisponibilidadHabitacion` y las excepciones del apartado «Tipos usados por las interfaces».
+
+---
+
+### 3.2 Diagrama de componentes
+
+![Figura 1. Arquitectura de 3 capas: diagrama de componentes](diagramas/3.1-componentes.png)
+
+Cada capa es un paquete: *Presentación* (`VistaUsuario`, `VistaGerente`), *Negocio* (`ProcesoReserva`, `GestionReservas`, `GestionHoteles`) y *Acceso a datos* (`ReservasDAO`, `HotelesDAO`). Entre presentación y negocio están las interfaces de negocio, y entre negocio y DAO, las interfaces DAO.
+
+Cómo se lee: la línea de un componente a un círculo es una **interfaz proporcionada** (realización, *lollipop*). La línea de un componente que acaba en el semicírculo que abraza ese círculo es una **interfaz requerida** (dependencia de uso, *socket*). Es la notación UML 2 de ensamblaje *ball-and-socket*. Los componentes de cada capa están ordenados para cruzar el menor número de líneas. Entre negocio y DAO quedan 3 cruces, que es el mínimo posible: los tres componentes de negocio necesitan las dos interfaces DAO.
+
+#### 3.2.1 Componentes, interfaces proporcionadas y requeridas
+
+| Capa | Componente | Proporciona | Requiere | Notas |
+|---|---|---|---|---|
+| Presentación | **VistaUsuario** | — | `IConsultaHoteles`, `IRealizarReserva`, `IGestionReservas` | CU-01 a CU-05. |
+| Presentación | **VistaGerente** | — | `IConsultaHoteles`, `IConsultaReservasHotel`, `IGestionHoteles` | CU-06 a CU-10. El gerente especializa al usuario, así que también puede usar `VistaUsuario`. |
+| Negocio | **GestionHoteles** | `IConsultaHoteles`, `IGestionHoteles` | `IHotelesDAO`, `IReservasDAO` | Sin estado. Necesita `IReservasDAO` para comprobar S14 (no eliminar un tipo con reservas). |
+| Negocio | **ProcesoReserva** | `IRealizarReserva` | `IHotelesDAO`, `IReservasDAO` | **Con estado**: una instancia por cliente durante el proceso de reserva. Guarda el hotel, las fechas, la selección y la hora en que se seleccionó (bloqueo de 10 min, S2). Calcula libres (S1) e importe (S3). |
+| Negocio | **GestionReservas** | `IGestionReservas`, `IConsultaReservasHotel` | `IReservasDAO`, `IHotelesDAO` | Sin estado. Comprueba el DNI y el límite de cancelación (S17). Ordena las reservas por fecha de entrada (S18). |
+| DAO | **HotelesDAO** | `IHotelesDAO` | — | Persiste `Hotel` junto con sus `Habitacion` (tipos de habitación). |
+| DAO | **ReservasDAO** | `IReservasDAO` | — | Persiste `Reserva` junto con sus `ReservaTipoHabitacion`, `DatosCliente` y `DatosPago`. |
+
+#### 3.2.2 Decisiones de diseño
+
+1. **Un DAO por entidad raíz.** `Habitacion` solo existe dentro de un `Hotel`: una `Habitacion` es un tipo de habitación de un hotel. Por eso se guarda y se modifica a través de `IHotelesDAO` (`modificaHotel`). Del mismo modo, `ReservaTipoHabitacion`, `DatosCliente` y `DatosPago` solo existen dentro de una `Reserva` y se guardan con `IReservasDAO`. Así no hay DAO sin responsabilidad propia ni operaciones repetidas.
+2. **Interfaces de negocio separadas por responsabilidad y actor**, sin repetir operaciones: consulta de hoteles (la usan ambos actores), gestión de hoteles (gerente), proceso de reserva (usuario), gestión de una reserva (usuario) y reservas de un hotel (gerente).
+3. **Componente con estado para reservar** (S2). La reserva no se guarda hasta `confirmarReserva`. Antes de guardarla se vuelve a comprobar la disponibilidad.
+4. **El cálculo de habitaciones libres es lógica de negocio** (S1). Lo hace `ProcesoReserva` con `IReservasDAO.reservasPorHotel`, que es una consulta simple. Ninguna operación DAO calcula disponibilidad ni filtra por solapamiento de fechas.
+5. **Cómo se señalan los errores.** Si una consulta no encuentra nada, devuelve vacío: `[0..1]` sin valor o `[*]` vacía. Si se incumple una regla de negocio o falla la persistencia, la operación lanza una excepción (apartado «Tipos usados por las interfaces»). La presentación traduce cada caso al mensaje literal de la especificación (apartado «Trazabilidad»).
+
+**Revisión (17-dic-2026).** Se mantienen sin cambios estas cuatro decisiones:
+
+- un DAO por entidad raíz, sin `HabitacionesDAO` (decisión 1);
+- las consultas sin resultado devuelven vacío y los errores son 6 excepciones (decisión 5 y apartado «Tipos usados por las interfaces»);
+- los textos "Operación no válida" y "Tiempo de bloqueo agotado…" (supuestos S11 y S2);
+- no se puede eliminar un tipo de habitación si tiene reservas (S14).
+
+#### 3.2.3 Correcciones respecto al diseño inicial (feedback de la profesora, 20/100)
+
+| Problema señalado | Cómo queda resuelto |
+|---|---|
+| Aparecían elementos de tecnología (EntityManager, ManagedBeans, tipo de bean) | No aparece ningún elemento de Jakarta EE. Componentes, interfaces y tipos son independientes de la tecnología. Se usan tipos UML (`String`, `Integer`, `Real`, `Date`) y clases del dominio. |
+| DAO sin CRUD completo | `IHotelesDAO` e `IReservasDAO` tienen crear, modificar, eliminar, buscar por id y listar todos, además de consultas simples (`hotelPorNombre`, `hotelesPorLocalidad`, `reservasPorHotel`). |
+| `elimina` no devolvía nada | `eliminaHotel` y `eliminaReserva` devuelven la entidad eliminada. |
+| Lógica de negocio en el DAO (`habitacionesReservadas`) | Se elimina de la capa DAO. El cálculo de habitaciones reservadas y libres pasa a `ProcesoReserva` (negocio). |
+| Interfaces duplicadas | Cada operación está en una sola interfaz. Cada interfaz la proporciona un solo componente. |
+| Interfaces de negocio sin operaciones | Las cinco interfaces de negocio están especificadas por completo (apartado «Especificación de las interfaces»). |
+
+---
+
+### 3.3 Especificación de las interfaces
+
+![Figura 2. Interfaces completamente especificadas, tipo de datos y excepciones](diagramas/3.1-interfaces.png)
+
+Notación: `T [0..1]` significa que la operación puede no devolver valor (no encontrado), `T [*]` es una colección que puede estar vacía y `T [1..*]` es una colección con al menos un elemento.
+
+#### 3.3.1 Capa de negocio
+
+##### IConsultaHoteles (proporcionada por GestionHoteles)
+
+| Operación | Descripción | Excepciones | CU |
+|---|---|---|---|
+| `hotelPorNombre(nombre : String) : Hotel [0..1]` | Devuelve el hotel con ese nombre (búsqueda exacta, S12), con sus tipos de habitación. Sin valor si no existe. | `AccesoDatosException` | CU-01, CU-06 |
+| `hotelesPorLocalidad(localidad : String) : Hotel [*]` | Devuelve los hoteles de esa localidad. Vacía si no hay ninguno. | `AccesoDatosException` | CU-02 |
+
+##### IGestionHoteles (proporcionada por GestionHoteles)
+
+| Operación | Descripción | Excepciones | CU |
+|---|---|---|---|
+| `anhadirTipoHabitacion(nombreHotel : String, habitacion : Habitacion) : Hotel` | Añade al hotel un nuevo tipo de habitación (tipo, precio por noche, disponibles). Devuelve el hotel actualizado. | `OperacionNoValidaException` (hotel inexistente, tipo ya existente o datos no válidos; S15 y S16), `AccesoDatosException` | CU-09 |
+| `modificarHabitaciones(nombreHotel : String, habitaciones : Habitacion [1..*]) : Hotel` | Modifica el precio por noche y/o las disponibles de uno o varios tipos ya existentes. Devuelve el hotel con los datos modificados. | `OperacionNoValidaException` (hotel o tipo inexistente, o datos no válidos; S15), `AccesoDatosException` | CU-08 |
+| `eliminarTipoHabitacion(nombreHotel : String, tipo : TipoHabitacion) : Hotel` | Elimina ese tipo de habitación del hotel. Devuelve el hotel actualizado. | `OperacionNoValidaException` (hotel o tipo inexistente, o el tipo tiene reservas; S14), `AccesoDatosException` | CU-10 |
+
+##### IRealizarReserva (proporcionada por ProcesoReserva, con estado)
+
+Las operaciones se invocan en este orden: `consultarDisponibilidad` → `seleccionarHabitaciones` → `confirmarReserva`.
+
+| Operación | Descripción | Excepciones | CU |
+|---|---|---|---|
+| `consultarDisponibilidad(nombreHotel : String, fechaEntrada : Date, fechaSalida : Date) : DisponibilidadHabitacion [*]` | Comprueba las fechas (S6). Calcula las habitaciones libres de cada tipo del hotel en esas fechas (S1) y devuelve los tipos con al menos una libre (tipo, libres, precio por noche). Guarda el hotel y las fechas en el estado del componente. Vacía si no hay disponibilidad. | `OperacionNoValidaException` (fechas no válidas o hotel inexistente), `AccesoDatosException` | CU-03 (pasos 3-4) |
+| `seleccionarHabitaciones(seleccion : ReservaTipoHabitacion [1..*]) : Real` | Recibe el número de habitaciones que se quieren de cada tipo. Vuelve a calcular las libres y comprueba que hay suficientes. Si las hay, guarda la selección y la hora (bloqueo, S2) y devuelve el importe total (S3). | `HabitacionNoDisponibleException` (indica el tipo), `OperacionNoValidaException` (sin consulta previa o selección vacía), `AccesoDatosException` | CU-03 (pasos 5-8) |
+| `confirmarReserva(cliente : DatosCliente, pago : DatosPago) : Integer` | Si no han pasado 10 minutos desde la selección, vuelve a comprobar la disponibilidad, crea y guarda la reserva con su importe y devuelve su identificador único (S7). Después vacía el estado. | `BloqueoCaducadoException`, `HabitacionNoDisponibleException`, `OperacionNoValidaException` (sin selección previa), `AccesoDatosException` | CU-03 (pasos 9-10) |
+
+##### IGestionReservas (proporcionada por GestionReservas)
+
+| Operación | Descripción | Excepciones | CU |
+|---|---|---|---|
+| `consultarReserva(idReserva : Integer, dni : String) : Reserva [0..1]` | Devuelve la reserva con ese id si es del cliente con ese DNI. Sin valor si no existe. | `ReservaNoAccesibleException` (no es de ese DNI), `AccesoDatosException` | CU-04 |
+| `cancelarReserva(idReserva : Integer, dni : String) : Reserva [0..1]` | Comprueba lo mismo que `consultarReserva` y el límite de 2 días (S17). Elimina la reserva y la devuelve. Sin valor si no existe. | `ReservaNoAccesibleException`, `LimiteCancelacionException`, `AccesoDatosException` | CU-05 |
+
+##### IConsultaReservasHotel (proporcionada por GestionReservas)
+
+| Operación | Descripción | Excepciones | CU |
+|---|---|---|---|
+| `reservasHotel(nombreHotel : String) : Reserva [*] {ordered}` | Devuelve las reservas del hotel ordenadas por fecha de entrada ascendente (S18). Vacía si no tiene reservas. | `AccesoDatosException` | CU-07 |
+
+#### 3.3.2 Capa DAO
+
+Las operaciones DAO solo guardan y recuperan datos. Todas pueden lanzar `AccesoDatosException` si falla la persistencia.
+
+##### IHotelesDAO (proporcionada por HotelesDAO)
+
+| Operación | Descripción |
+|---|---|
+| `creaHotel(hotel : Hotel) : Hotel` | Guarda un hotel nuevo, con sus tipos de habitación. Devuelve el hotel guardado (con su id). |
+| `modificaHotel(hotel : Hotel) : Hotel` | Guarda los cambios del hotel, incluidos los tipos de habitación que se han añadido, modificado o eliminado. Devuelve el hotel actualizado. |
+| `eliminaHotel(hotel : Hotel) : Hotel` | Elimina el hotel. Devuelve el hotel eliminado. |
+| `hotelPorId(id : Integer) : Hotel [0..1]` | Busca un hotel por su id. |
+| `hotelPorNombre(nombre : String) : Hotel [0..1]` | Busca un hotel por su nombre exacto. |
+| `hotelesPorLocalidad(localidad : String) : Hotel [*]` | Hoteles de una localidad. |
+| `hoteles() : Hotel [*]` | Todos los hoteles. |
+
+##### IReservasDAO (proporcionada por ReservasDAO)
+
+| Operación | Descripción |
+|---|---|
+| `creaReserva(reserva : Reserva) : Reserva` | Guarda una reserva nueva, con sus tipos de habitación, datos del cliente y datos de pago. Devuelve la reserva guardada con su id único. |
+| `modificaReserva(reserva : Reserva) : Reserva` | Guarda los cambios de una reserva. Devuelve la reserva actualizada. |
+| `eliminaReserva(reserva : Reserva) : Reserva` | Elimina la reserva. Devuelve la reserva eliminada. |
+| `reservaPorId(id : Integer) : Reserva [0..1]` | Busca una reserva por su id. |
+| `reservasPorHotel(hotel : Hotel) : Reserva [*]` | Todas las reservas de un hotel, sin filtrar por fechas. |
+| `reservas() : Reserva [*]` | Todas las reservas. |
+
+`modificaReserva`, `eliminaHotel`, `hotelPorId`, `hoteles` y `reservas` no los usa ningún caso de uso de la 3.1. Se incluyen para que el CRUD esté completo, como pidió la profesora, y para que los componentes DAO sean reutilizables.
+
+---
+
+### 3.4 Tipos usados por las interfaces
+
+Aparecen en la Figura 2.
+
+- **Clases del dominio** (Figura 1 de la especificación): `Hotel`, `Habitacion`, `Reserva`, `ReservaTipoHabitacion`, `DatosCliente`, `DatosPago`, `Categoria`, `TipoHabitacion` y `TipoTarjeta`. El diseño detallado les añade lo que falta: tipos de atributos, multiplicidades, navegabilidad e identificadores. Por ejemplo, el `id` de `Hotel` que usa `hotelPorId`.
+- **`DisponibilidadHabitacion`** (tipo de datos nuevo): `habitacion : Habitacion` (tipo y precio por noche) y `libres : Integer` (libres en las fechas consultadas). Hace falta porque "libres" depende de las fechas y no se puede guardar en `Habitacion` (S1).
+- **Excepciones:**
+
+| Excepción | Cuándo se lanza |
+|---|---|
+| `AccesoDatosException` | Fallo al acceder a los datos (S20). |
+| `OperacionNoValidaException` (`motivo : String`) | Datos o estado no válidos: S6, S14, S15 y S16, o un orden incorrecto en el proceso de reserva. |
+| `HabitacionNoDisponibleException` (`tipo : TipoHabitacion`) | No hay suficientes habitaciones libres del tipo indicado. |
+| `BloqueoCaducadoException` | Han pasado más de 10 minutos entre la selección y la confirmación (S2). |
+| `ReservaNoAccesibleException` | La reserva existe pero no es del DNI indicado. |
+| `LimiteCancelacionException` | Faltan menos de 2 días para la fecha de entrada (S17). |
+
+---
+
+### 3.5 Correspondencia con el despliegue (Figura 5)
+
+La especificación fija los artefactos de despliegue. Los componentes se reparten así:
+
+| Artefacto | Contenido |
+|---|---|
+| `UCHotelesWeb.war` | `VistaUsuario`, `VistaGerente` |
+| `UCHotelesBusiness.jar` | `GestionHoteles`, `ProcesoReserva`, `GestionReservas` |
+| `UCHotelesDAO.jar` | `HotelesDAO`, `ReservasDAO` |
+| `UCHotelesCommon.jar` | Todas las interfaces (de negocio y DAO), las clases del dominio, `DisponibilidadHabitacion` y las excepciones |
+| `UCHoteles.ear` | Los cuatro anteriores |
+
+---
+
+### 3.6 Trazabilidad: casos de uso → componentes y operaciones
+
+| CU | Presentación | Operación de negocio | Operaciones DAO | Errores (mensaje de la especificación ← cómo se detecta) |
+|---|---|---|---|---|
+| **CU-01** Buscar hotel por nombre | VistaUsuario | `IConsultaHoteles.hotelPorNombre` | `IHotelesDAO.hotelPorNombre` | "Hotel no encontrado" ← sin valor · "Error en acceso a datos" ← `AccesoDatosException` |
+| **CU-02** Buscar hotel por localidad | VistaUsuario | `IConsultaHoteles.hotelesPorLocalidad` | `IHotelesDAO.hotelesPorLocalidad` | "No existen hoteles para esa localidad" ← lista vacía · "Error en acceso a datos" ← `AccesoDatosException` |
+| **CU-03** Reservar | VistaUsuario | CU-01/CU-02, y después `IRealizarReserva.consultarDisponibilidad` → `seleccionarHabitaciones` → `confirmarReserva` | `IHotelesDAO.hotelPorNombre`, `IReservasDAO.reservasPorHotel` (cálculo de libres en las tres operaciones), `IReservasDAO.creaReserva` | 4a "No hay disponibilidad, pruebe otras fechas" ← lista vacía · 7a "Habitación de tipo XXXX no disponible" ← `HabitacionNoDisponibleException(tipo)` · 4b/7b/10b "Error en acceso a datos" ← `AccesoDatosException` · caducidad ← `BloqueoCaducadoException` (S2) |
+| **CU-04** Consultar reserva | VistaUsuario | `IGestionReservas.consultarReserva` | `IReservasDAO.reservaPorId` | "No existe reserva" ← sin valor · "Reserva no accesible" ← `ReservaNoAccesibleException` · "Error en acceso a datos" ← `AccesoDatosException` |
+| **CU-05** Cancelar reserva | VistaUsuario | CU-04, y después `IGestionReservas.cancelarReserva` | `IReservasDAO.reservaPorId`, `IReservasDAO.eliminaReserva` | "Límite de cancelación de reserva sobrepasado" ← `LimiteCancelacionException` · "Error en acceso a datos" ← `AccesoDatosException` |
+| **CU-06** Consultar hotel | VistaGerente | `IConsultaHoteles.hotelPorNombre` | `IHotelesDAO.hotelPorNombre` | "Hotel no encontrado" ← sin valor · "Error en acceso a datos" ← `AccesoDatosException` |
+| **CU-07** Consultar reservas por hotel | VistaGerente | CU-06, y después `IConsultaReservasHotel.reservasHotel` | `IHotelesDAO.hotelPorNombre`, `IReservasDAO.reservasPorHotel` | "No hay reservas" ← lista vacía · "Error en acceso a datos" ← `AccesoDatosException` |
+| **CU-08** Modificar habitaciones disponibles | VistaGerente | CU-06, y después `IGestionHoteles.modificarHabitaciones` | `IHotelesDAO.hotelPorNombre`, `IHotelesDAO.modificaHotel` | 7a "Operación no válida" (S11) ← `OperacionNoValidaException` · 6b "Error en acceso a datos" ← `AccesoDatosException` |
+| **CU-09** Añadir tipo de habitación en hotel | VistaGerente | CU-06, y después `IGestionHoteles.anhadirTipoHabitacion` | `IHotelesDAO.hotelPorNombre`, `IHotelesDAO.modificaHotel` | 7a "Error en acceso a datos" ← `AccesoDatosException` · tipo repetido o datos no válidos ← `OperacionNoValidaException` (S16) |
+| **CU-10** Eliminar tipo de habitación en hotel | VistaGerente | CU-06, y después `IGestionHoteles.eliminarTipoHabitacion` | `IHotelesDAO.hotelPorNombre`, `IReservasDAO.reservasPorHotel` (S14), `IHotelesDAO.modificaHotel` | 5a "Operación no válida" (S11) ← `OperacionNoValidaException` · fallo de datos ← `AccesoDatosException` |
+
+Los 10 casos de uso tienen soporte. Cada operación de negocio la usa al menos un caso de uso. Todas las operaciones DAO que usa el negocio están en las interfaces DAO.
+
+---
+
+### 3.7 Modelo y diagramas
+
+- **Modelo StarUML:** `docs/modelo/UCHoteles-diseno.mdj`. Se abre con StarUML (*File > Open*). Contiene los paquetes *Arquitectura* (con un subpaquete por capa: *Presentación*, *Negocio* y *Acceso a datos*), *Dominio* y *Excepciones* y los diagramas *1. Arquitectura - Componentes*, *2. Arquitectura - Interfaces* y *3. Diseño detallado*. Las operaciones incluyen sus excepciones (*raisedExceptions*).
+- **Generación:** el modelo lo crea `docs/modelo/generar_mdj.py` a partir de esta especificación. Si se cambia el diseño, se modifica el script y se vuelve a ejecutar.
+- **Imágenes:** se exportan con StarUML (`StarUML.exe image docs/modelo/UCHoteles-diseno.mdj -f png`) a `docs/diagramas/`.
+
+---
+
+## 4. Diseño detallado y comprobación de los casos de uso
+
+Paso 3 del enunciado: el diagrama de clases **refina el modelo de dominio** de la especificación (Figura 1). Revisa multiplicidades y tipos, navegabilidad, tipos de agregación, clases y tipos de datos nuevos, e identificadores. Paso 4: se comprueba que la arquitectura y el diseño detallado juntos dan soporte a los 10 casos de uso.
+
+El diseño es **independiente de la tecnología**. Los tipos son tipos UML (`String`, `Integer`, `Real`, `Boolean`) más `Date` para las fechas. Los nombres coinciden con los de `3.1-arquitectura.md`, y las referencias S1–S20 remiten a `3.1-supuestos.md`.
+
+Diagrama *3. Diseño detallado* del modelo StarUML `docs/modelo/UCHoteles-diseno.mdj` (Figura 3). Las excepciones están en la Figura 2 de la arquitectura.
+
+![Figura 3. Diseño detallado: diagrama de clases](diagramas/3.1-diseno-detallado.png)
+
+---
+
+### 4.1 Clases
+
+Todos los atributos son privados, como en el modelo de dominio. Las clases persistentes tienen un identificador `id : Integer {id}`, que el sistema genera al guardarlas.
+
+#### Hotel
+
+| Atributo / operación | Tipo | Notas |
+|---|---|---|
+| `id` | `Integer {id}` | **Nuevo.** Lo usa `IHotelesDAO.hotelPorId`. |
+| `nombre` | `String {unique}` | Identifica el hotel en las búsquedas (S12). |
+| `direccion` | `String` | |
+| `localidad` | `String` | |
+| `categoria` | `Categoria` | En el dominio era una asociación con la enumeración. Pasa a ser un atributo. |
+| `habitacionDeTipo(tipo : TipoHabitacion) : Habitacion [0..1]` | — | **Nueva.** Devuelve el tipo de habitación del hotel que corresponde a ese `tipo`. La usan CU-03 y CU-08 a CU-10. |
+
+#### Habitacion (tipo de habitación de un hotel)
+
+| Atributo | Tipo | Notas |
+|---|---|---|
+| `id` | `Integer {id}` | **Nuevo.** |
+| `tipo` | `TipoHabitacion` | Navegable hacia la enumeración. Pasa a ser un atributo. Es único dentro de su hotel (S16). |
+| `precioPorNoche` | `Real` | Mayor que 0 (S15). |
+| `disponibles` | `Integer` | Total de habitaciones de ese tipo, sin tener en cuenta fechas. Mayor o igual que 0 (S15). |
+
+#### Reserva
+
+| Atributo / operación | Tipo | Notas |
+|---|---|---|
+| `id` | `Integer {id}` | Identificador único que se muestra al usuario (S7). |
+| `fechaEntrada` | `Date` | |
+| `fechaSalida` | `Date` | Posterior a `fechaEntrada` (S6). |
+| `/importe` | `Real` | **Derivado**: Σ (`numHabitaciones` × `precioPorNoche`) de cada `ReservaTipoHabitacion` × `numNoches()` (S3). |
+| `numNoches() : Integer` | — | **Nueva.** Días entre `fechaEntrada` y `fechaSalida`. |
+
+#### ReservaTipoHabitacion
+
+En el dominio era una **clase asociación**. Pasa a ser una **clase normal**, parte de la `Reserva` (composición) y con una asociación hacia la `Habitacion` que reserva. Así se puede navegar desde la reserva sin depender de cómo se implemente una clase asociación.
+
+| Atributo | Tipo | Notas |
+|---|---|---|
+| `id` | `Integer {id}` | **Nuevo.** |
+| `numHabitaciones` | `Integer` | Mayor o igual que 1. |
+| `precioPorNoche` | `Real` | **Nuevo.** Guarda el precio por noche en el momento de reservar (S3). Así el importe de una reserva no cambia si después el gerente modifica el precio (CU-08). |
+
+#### DatosCliente
+
+| Atributo | Tipo |
+|---|---|
+| `id` | `Integer {id}` (nuevo) |
+| `dni` | `String` |
+| `nombre` | `String` |
+| `primerApellido` | `String` |
+| `segundoApellido` | `String` |
+| `email` | `String` |
+
+#### DatosPago
+
+| Atributo | Tipo | Notas |
+|---|---|---|
+| `id` | `Integer {id}` | Nuevo. |
+| `tipo` | `TipoTarjeta` | Navegable hacia la enumeración. Pasa a ser un atributo. |
+| `numTarjeta` | `String` | Es texto porque puede tener ceros a la izquierda y no se opera con él. |
+| `cvc` | `String` | Mismo motivo que `numTarjeta`. |
+| `mesCaducidad` | `Integer` | 1 a 12. |
+| `anhoCaducidad` | `Integer` | |
+
+#### Enumeraciones
+
+| Enumeración | Literales | Cambio respecto al dominio |
+|---|---|---|
+| `Categoria` | `ONE_STAR`, `TWO_STARS`, `THREE_STARS`, `FOUR_STARS`, `FIVE_STARS` | **Se renombran** `1_STAR`…`5_STARS`. Un literal que empieza por un dígito no es un identificador válido en la mayoría de lenguajes, así que no se podría implementar tal cual. El significado no cambia. |
+| `TipoHabitacion` | `INDIVIDUAL`, `DOBLE`, `JUNIOR_SUITE`, `SUITE` | Ninguno. «Triple» no se incluye (S9). |
+| `TipoTarjeta` | `MASTERCARD`, `VISA`, `AMERICAN_EXPRESS` | Ninguno. |
+
+#### Tipo de datos nuevo: DisponibilidadHabitacion
+
+| Atributo | Tipo | Notas |
+|---|---|---|
+| `habitacion` | `Habitacion` | Aporta el tipo y el precio por noche. |
+| `libres` | `Integer` | Habitaciones libres en las fechas consultadas (S1). |
+
+Es un `dataType`: no se guarda en la base de datos, solo lo devuelve `IRealizarReserva.consultarDisponibilidad`.
+
+---
+
+### 4.2 Relaciones
+
+| Relación | Tipo | Multiplicidad | Navegabilidad | Justificación |
+|---|---|---|---|---|
+| Hotel — Habitacion (`habitaciones`) | **Composición** | 1 — 1..* | Hotel → Habitacion | Un tipo de habitación no existe sin su hotel. Se guarda con el hotel (`IHotelesDAO.modificaHotel`). Restricción `{tipo único por hotel}`. |
+| Reserva — ReservaTipoHabitacion (`tiposHabitacion`) | **Composición** | 1 — 1..* | Reserva → ReservaTipoHabitacion | Las líneas de una reserva desaparecen con ella (CU-05). |
+| Reserva — DatosCliente (`cliente`) | **Composición** | 1 — 1 | Reserva → DatosCliente | Los datos se introducen en cada reserva (CU-03, paso 9). |
+| Reserva — DatosPago (`datosPago`) | **Composición** | 1 — 1 | Reserva → DatosPago | Igual que `cliente`. |
+| Reserva — Hotel (`hotel`) | Asociación | * — 1 | **Reserva → Hotel** | En el dominio era el rol `reservas` del Hotel. Se invierte: las reservas de un hotel se obtienen con la consulta `IReservasDAO.reservasPorHotel`. Así cargar un hotel no obliga a cargar todas sus reservas. |
+| ReservaTipoHabitacion — Habitacion (`habitacion`) | Asociación | * — 1 | **ReservaTipoHabitacion → Habitacion** | Indica qué tipo se reserva. Sirve para calcular las libres (S1) y para comprobar S14. El rol `reservasPorTipo 1..*` del dominio (cada reserva incluye al menos un tipo de habitación) se conserva como las `1..*` líneas de cada reserva. |
+
+Las multiplicidades que el dominio no indicaba se fijan a 1 (S5): Reserva → Hotel, Reserva → DatosCliente, Reserva → DatosPago, y las enumeraciones, que ahora son atributos.
+
+---
+
+### 4.3 Estado del componente ProcesoReserva
+
+No forma parte del modelo de dominio. Se documenta porque es lo que hace posible el bloqueo de 10 minutos (S2).
+
+| Dato del estado | Tipo | Lo fija |
+|---|---|---|
+| `hotel` | `Hotel` | `consultarDisponibilidad` |
+| `fechaEntrada`, `fechaSalida` | `Date` | `consultarDisponibilidad` |
+| `seleccion` | `ReservaTipoHabitacion [*]` | `seleccionarHabitaciones` |
+| `instanteSeleccion` | `Date` (fecha y hora) | `seleccionarHabitaciones`. `confirmarReserva` lo compara con el momento actual: si han pasado más de 10 minutos, lanza `BloqueoCaducadoException`. |
+
+---
+
+### 4.4 Comprobación: arquitectura + diseño detallado → casos de uso (paso 4)
+
+La columna «Datos del modelo» indica de dónde sale cada dato que el caso de uso muestra o usa.
+
+| CU | Operaciones (arquitectura) | Datos del modelo | ¿Cubierto? |
+|---|---|---|---|
+| CU-01 Buscar hotel por nombre | `IConsultaHoteles.hotelPorNombre` → `IHotelesDAO.hotelPorNombre` | `Hotel.nombre` (único), `categoria`, `direccion` | Sí |
+| CU-02 Buscar hotel por localidad | `IConsultaHoteles.hotelesPorLocalidad` → `IHotelesDAO.hotelesPorLocalidad` | `Hotel.localidad`, `nombre`, `categoria`, `direccion` | Sí |
+| CU-03 Reservar | `consultarDisponibilidad` → `seleccionarHabitaciones` → `confirmarReserva`. DAO: `hotelPorNombre`, `reservasPorHotel`, `creaReserva` | Libres (S1): `Hotel.habitaciones` (`tipo`, `disponibles`) menos Σ `ReservaTipoHabitacion.numHabitaciones` de las `Reserva` del hotel que se solapan (`fechaEntrada`, `fechaSalida`) y apuntan a esa `habitacion`. Lo devuelve `DisponibilidadHabitacion`. Selección: `ReservaTipoHabitacion` (`habitacion`, `numHabitaciones`, `precioPorNoche`). Importe: `Reserva./importe`. Cliente: `DatosCliente`, `DatosPago`. Identificador: `Reserva.id`. Bloqueo: estado de `ProcesoReserva` (apartado «Estado del componente ProcesoReserva»). | Sí |
+| CU-04 Consultar reserva | `IGestionReservas.consultarReserva` → `IReservasDAO.reservaPorId` | `Reserva.id`; `Reserva.cliente.dni`, para distinguir "No existe reserva" de "Reserva no accesible"; resto de datos de la reserva | Sí |
+| CU-05 Cancelar reserva | `cancelarReserva` → `reservaPorId`, `eliminaReserva` | `Reserva.fechaEntrada` (límite de 2 días, S17). La composición borra las líneas, el cliente y el pago | Sí |
+| CU-06 Consultar hotel | `IConsultaHoteles.hotelPorNombre` | Datos básicos de `Hotel` | Sí |
+| CU-07 Consultar reservas por hotel | `IConsultaReservasHotel.reservasHotel` → `hotelPorNombre`, `reservasPorHotel` | `Reserva.hotel` (consulta), orden por `Reserva.fechaEntrada` (S18) | Sí |
+| CU-08 Modificar habitaciones disponibles | `IGestionHoteles.modificarHabitaciones` → `hotelPorNombre`, `modificaHotel` | `Habitacion.precioPorNoche`, `disponibles`. Se localiza con `Hotel.habitacionDeTipo`. Restricciones de S15. Las reservas ya hechas conservan su `ReservaTipoHabitacion.precioPorNoche`. | Sí |
+| CU-09 Añadir tipo de habitación en hotel | `IGestionHoteles.anhadirTipoHabitacion` → `hotelPorNombre`, `modificaHotel` | Nueva `Habitacion` en `Hotel.habitaciones`. `{tipo único por hotel}` (S16) | Sí |
+| CU-10 Eliminar tipo de habitación en hotel | `IGestionHoteles.eliminarTipoHabitacion` → `hotelPorNombre`, `reservasPorHotel`, `modificaHotel` | S14: si alguna `ReservaTipoHabitacion.habitacion` de las reservas del hotel apunta a ese tipo, no se elimina. Si no, se quita de `Hotel.habitaciones` (composición) | Sí |
+
+Los 10 casos de uso están cubiertos. Cada dato que muestran o piden tiene su atributo o asociación en el modelo, y cada operación tiene un componente que la proporciona.
+
+---
+
+### 4.5 Cambios respecto al modelo de dominio (resumen)
+
+1. `id : Integer {id}` en todas las clases persistentes. `nombre` de `Hotel` es `{unique}`.
+2. Tipos en todos los atributos.
+3. `categoria`, `tipo` (Habitacion) y `tipo` (DatosPago) pasan de asociaciones con enumeraciones a atributos.
+4. La clase asociación `ReservaTipoHabitacion` pasa a ser una clase normal, con `precioPorNoche` como precio aplicado.
+5. Composición en Hotel–Habitacion y en Reserva–{ReservaTipoHabitacion, DatosCliente, DatosPago}.
+6. Navegabilidad Reserva → Hotel (se invierte el rol `reservas`) y ReservaTipoHabitacion → Habitacion.
+7. Operaciones nuevas `Hotel.habitacionDeTipo` y `Reserva.numNoches`. Fórmula de `/importe`.
+8. Tipo de datos nuevo `DisponibilidadHabitacion`.
+9. Literales de `Categoria` renombrados (`ONE_STAR`…`FIVE_STARS`).
+
+---
+
+## 5. Plan de pruebas
+
+Paso 5 del enunciado de la 3.1. El plan incluye:
+
+1. las **pruebas de aceptación** del caso de uso **Reservar** (CU-03);
+2. las **pruebas unitarias de un método de un componente DAO** que interviene en Reservar: `ReservasDAO.reservasPorHotel`;
+3. las **pruebas unitarias de un método de un componente de negocio** que interviene en Reservar y **no es CRUD**: `ProcesoReserva.seleccionarHabitaciones`.
+
+Los nombres de componentes, interfaces, operaciones, excepciones y clases son los de `3.1-arquitectura.md` y `3.1-diseno-detallado.md`. Las referencias S1–S20 son los supuestos de `3.1-supuestos.md`.
+
+---
+
+### 5.1 Niveles y técnicas de prueba
+
+- **Pruebas de aceptación.** Se definen a partir de los casos de uso (escenarios del flujo normal y de cada flujo alternativo). Se ejecutan a mano sobre la aplicación desplegada, partiendo del estado inicial de la base de datos (Anexo 1).
+- **Pruebas de integración.** El orden es jerárquico, de abajo arriba:
+  1. componentes de negocio con los DAO reales. Se reutilizan los casos de las pruebas unitarias de negocio: `UPR.x` pasa a llamarse `IPR.x`;
+  2. las tres capas completas, con los escenarios de aceptación automatizados.
+
+  Este plan parcial no las detalla.
+- **Pruebas unitarias.** Prueba de métodos con técnicas de caja negra: **partición en clases de equivalencia** y **análisis de valores límite (AVL)**. Los métodos de negocio se prueban aislados de la capa DAO, que se sustituye por dobles (mocks) con los datos del Anexo 1. Los métodos DAO se prueban contra una base de datos de pruebas cargada con el Anexo 1.
+
+**Fechas.** Las reservas tienen que ser futuras (S6), así que todas las fechas se dan respecto a **D = hoy + 30 días**. Por ejemplo, `D+3` es D más 3 días.
+
+---
+
+### 5.2 Pruebas de aceptación: CU-03 Reservar
+
+#### 5.2.1 Escenarios
+
+A partir del caso de uso Reservar y de sus flujos alternativos se identifican estos escenarios:
+
+A1. CU: Reservar
+- a. Reserva válida de varios tipos de habitación, buscando el hotel por nombre (flujo normal).
+- b. Reserva válida buscando el hotel por localidad, en fechas que empiezan el mismo día en que termina otra reserva (límite del solapamiento, S1).
+- c. No hay disponibilidad en esas fechas (4a).
+- d. Se piden más habitaciones de las libres de un tipo (7a).
+- e. Las habitaciones dejan de estar libres entre la selección y la confirmación porque otro cliente las reserva antes (7a, comprobación final de S2).
+- f. Han pasado más de 10 minutos entre la selección y la confirmación (bloqueo caducado, S2).
+- g. Fechas no válidas (S6).
+- h. Fallo de acceso a datos al consultar la disponibilidad (4b).
+- i. Fallo de acceso a datos al reservar (7b).
+- j. Fallo de acceso a datos al confirmar (10b).
+
+Los flujos alternativos de las búsquedas incluidas ("Hotel no encontrado" y "No existen hoteles para esa localidad") pertenecen a CU-01 y CU-02, no a Reservar.
+
+#### 5.2.2 Casos de prueba
+
+Cada caso parte del **estado inicial del Anexo 1**: se restaura la base de datos antes de cada caso. Los datos del cliente válidos son siempre los mismos, `C1`:
+
+`C1` = {DNI 44444444D, Laura, Ruiz, Gómez, laura@correo.es}; pago {VISA, 4111111111111111, cvc 123, 12/2030}
+
+| Id | Entrada (acciones del usuario) | Resultado esperado |
+|---|---|---|
+| A1.a | Buscar por nombre "Hotel Sardinero". Fechas D → D+3. *Consultar disponibilidad*. 1 DOBLE y 1 INDIVIDUAL. *Reservar*. Datos `C1`. *Enviar*. | Disponibilidad: INDIVIDUAL 2 libres, 60 €/noche; DOBLE 1 libre, 90 €/noche. SUITE no aparece porque tiene 0 libres. Importe total **450 €** = (90 + 60) × 3 noches. Se muestra el identificador de la nueva reserva, distinto de los existentes: 5 si los identificadores son consecutivos (S7). Queda guardada esa reserva: Hotel Sardinero, D → D+3, DOBLE×1 a 90 € e INDIVIDUAL×1 a 60 €, cliente y pago de `C1`. |
+| A1.b | Buscar por localidad "Santander". Se elige "Hotel Bahía". Fechas D+2 → D+4. 3 DOBLE. *Reservar*. Datos `C1`. *Enviar*. | Lista de hoteles de Santander: Hotel Sardinero y Hotel Bahía, con categoría y dirección. Disponibilidad: DOBLE 3 libres, 80 €/noche. La reserva 4 termina en D+2 y no se solapa. Importe **480 €** = 3 × 80 × 2. Se muestra el identificador de la nueva reserva. |
+| A1.c | Buscar "Hotel Bahía". Fechas D → D+2. *Consultar disponibilidad*. | Mensaje **"No hay disponibilidad, pruebe otras fechas"**. La reserva 4 ocupa las 3 DOBLE. |
+| A1.d | Buscar "Hotel Sardinero". Fechas D → D+3. 2 DOBLE. *Reservar*. | Mensaje **"Habitación de tipo DOBLE no disponible"**. Solo hay 1 libre. No se guarda nada. |
+| A1.e | Dos navegadores, N1 y N2. En los dos: "Hotel Sardinero", D → D+3, 1 DOBLE, *Reservar*. Los dos ven el importe de 270 €. N1 introduce `C1` y *Enviar*. Después N2 introduce {55555555E, Mario, Sanz, Díaz, mario@correo.es; VISA 4000000000000002, 321, 01/2031} y *Enviar*. | N1: se muestra el identificador de la reserva. N2: mensaje **"Habitación de tipo DOBLE no disponible"** y no se guarda la reserva de N2. Solo queda 1 reserva nueva. |
+| A1.f | "Hotel Sardinero", D → D+3, 1 INDIVIDUAL, *Reservar* (importe 180 €). Se esperan **más de 10 minutos**. Datos `C1`. *Enviar*. | Mensaje **"Tiempo de bloqueo agotado, vuelva a seleccionar las habitaciones"**. No se guarda la reserva. |
+| A1.g | "Hotel Sardinero". Fechas D+3 → D+3: la salida no es posterior a la entrada. *Consultar disponibilidad*. | Mensaje de error de fechas no válidas (S6). No se muestra disponibilidad. |
+| A1.h | "Hotel Sardinero", D → D+3. Se detiene el servidor MySQL y se pulsa *Consultar disponibilidad*. | Mensaje **"Error en acceso a datos"**. |
+| A1.i | "Hotel Sardinero", D → D+3, *Consultar disponibilidad*, 1 DOBLE. Se detiene el servidor MySQL y se pulsa *Reservar*. | Mensaje **"Error en acceso a datos"**. |
+| A1.j | Igual que A1.a hasta introducir `C1`. Se detiene el servidor MySQL y se pulsa *Enviar*. | Mensaje **"Error en acceso a datos"**. Al volver a arrancar MySQL, la reserva no existe. |
+
+---
+
+### 5.3 Pruebas unitarias de la capa DAO
+
+#### ReservasDAO – método `reservasPorHotel(hotel : Hotel) : Reserva [*]`
+
+Interviene en Reservar: `ProcesoReserva` lo usa para calcular las habitaciones libres en `consultarDisponibilidad`, `seleccionarHabitaciones` y `confirmarReserva`.
+
+Clases de equivalencia de la entrada:
+
+| Entrada | Clases válidas | Clases no válidas |
+|---|---|---|
+| `hotel` | (1) guardado y con varias reservas; (2) guardado y con exactamente 1 reserva (AVL); (3) guardado y sin reservas (AVL: 0) | (4) hotel no guardado (id inexistente) |
+| Estado de la BD | (5) accesible | (6) no accesible |
+
+Base de datos de pruebas: Anexo 1.
+
+| Id | Entrada | Valor esperado |
+|---|---|---|
+| URD.1a | Hotel Sardinero (id 1). Clases 1 y 5. | Lista con las reservas **{1, 2, 3}**, sea cual sea su fecha. **No** incluye la 4, que es de otro hotel. Cada reserva lleva sus `ReservaTipoHabitacion` (habitación, número y precio). |
+| URD.1b | Hotel Bahía (id 2). Clases 2 y 5. | Lista con la reserva **{4}**. |
+| URD.1c | Hotel Picos (id 3). Clases 3 y 5. | Lista vacía. |
+| URD.1d | Hotel con id 99, que no está guardado. Clases 4 y 5. | Lista vacía. |
+| URD.1e | Hotel Sardinero (id 1), con la BD no accesible. Clase 6. | `AccesoDatosException` |
+
+---
+
+### 5.4 Pruebas unitarias de la capa de negocio
+
+#### ProcesoReserva – método `seleccionarHabitaciones(seleccion : ReservaTipoHabitacion [1..*]) : Real`
+
+Interviene en Reservar (pasos 5-8). **No es una operación CRUD**: comprueba la disponibilidad con el cálculo de S1, retiene la selección (bloqueo, S2) y calcula el importe (S3).
+
+`IHotelesDAO` e `IReservasDAO` se sustituyen por mocks que devuelven los datos del Anexo 1. El componente tiene estado, así que en cada caso se indica la **consulta previa**:
+
+- **P1** = `consultarDisponibilidad("Hotel Sardinero", D, D+3)`. 3 noches. Libres: INDIVIDUAL 2 (60 €), DOBLE 1 (90 €), SUITE 0 (200 €).
+- **P2** = `consultarDisponibilidad("Hotel Bahía", D+2, D+3)`. 1 noche. Libres: DOBLE 3 (80 €).
+
+En la entrada, `TIPO×n` es una `ReservaTipoHabitacion` con la `Habitacion` de ese tipo y `numHabitaciones = n`.
+
+Clases de equivalencia:
+
+| Entrada / condición | Clases válidas | Clases no válidas |
+|---|---|---|
+| Consulta previa | (1) hecha | (2) no hecha |
+| Tamaño de `seleccion` | (3) 1 tipo; (4) varios tipos | (5) vacía |
+| `numHabitaciones` de un tipo | (6) 1 ≤ n ≤ libres. AVL: n = 1 y n = libres | (7) n ≤ 0 (AVL: 0); (8) n > libres (AVL: libres + 1) |
+| Tipo de habitación | (9) existe en el hotel | (10) no existe en el hotel; (11) existe pero tiene 0 libres |
+| Noches | (12) ≥ 1. AVL: 1 noche | — (las fechas se validan en `consultarDisponibilidad`) |
+| Acceso a datos | (13) correcto | (14) falla |
+
+| Id | Consulta previa | Entrada | Valor esperado |
+|---|---|---|---|
+| UPR.1a | P1 | {DOBLE×1}. n = libres. | **270.0** (90 × 1 × 3). Se guarda la selección y su hora. |
+| UPR.1b | P1 | {INDIVIDUAL×1}. n = 1. | **180.0** (60 × 1 × 3) |
+| UPR.1c | P1 | {INDIVIDUAL×2, DOBLE×1}. Varios tipos. | **630.0** ((2 × 60 + 1 × 90) × 3) |
+| UPR.1d | P2 | {DOBLE×3}. 1 noche, n = libres. La reserva 4 termina el día de entrada y no cuenta. | **240.0** (80 × 3 × 1) |
+| UPR.1e | P1 | {INDIVIDUAL×3}. n = libres + 1. | `HabitacionNoDisponibleException` con tipo INDIVIDUAL. No se guarda la selección. |
+| UPR.1f | P1 | {DOBLE×2}. n > libres. | `HabitacionNoDisponibleException` con tipo DOBLE. |
+| UPR.1g | P1 | {INDIVIDUAL×1, SUITE×1}. SUITE tiene 0 libres. | `HabitacionNoDisponibleException` con tipo SUITE. No se guarda nada de la selección. |
+| UPR.1h | P1 | {JUNIOR_SUITE×1}. El tipo no existe en el hotel. | `HabitacionNoDisponibleException` con tipo JUNIOR_SUITE. |
+| UPR.1i | P1 | {DOBLE×0}. n = 0. | `OperacionNoValidaException` |
+| UPR.1j | P1 | { } (selección vacía). | `OperacionNoValidaException` |
+| UPR.1k | ninguna | {DOBLE×1}. | `OperacionNoValidaException` |
+| UPR.1l | P1. Al seleccionar, el mock de `IReservasDAO.reservasPorHotel` lanza `AccesoDatosException`. | {DOBLE×1}. | `AccesoDatosException` |
+
+Además de comprobar el valor devuelto, se verifica lo siguiente:
+
+- en los casos válidos, `seleccionarHabitaciones` vuelve a consultar las reservas del hotel (`reservasPorHotel`). No se fía de los números de la consulta previa (S2).
+- en los casos no válidos no se guarda ninguna selección: una llamada posterior a `confirmarReserva` lanza `OperacionNoValidaException`.
+- `seleccionarHabitaciones` no llama a `creaReserva`: la reserva solo se guarda en `confirmarReserva` (S2).
+
+---
+
+### Anexo 1. Estado inicial de la base de datos
+
+D = hoy + 30 días.
+
+**Hoteles y tipos de habitación**
+
+| Id | Hotel | Localidad | Dirección | Categoría | Tipos de habitación (tipo, precio por noche, disponibles) |
+|---|---|---|---|---|---|
+| 1 | Hotel Sardinero | Santander | Plaza de Italia 1 | FOUR_STARS | INDIVIDUAL 60 € 2 · DOBLE 90 € 5 · SUITE 200 € 1 |
+| 2 | Hotel Bahía | Santander | Avenida Alfonso XIII 6 | THREE_STARS | DOBLE 80 € 3 |
+| 3 | Hotel Picos | Potes | Calle del Sol 3 | TWO_STARS | DOBLE 70 € 2 |
+
+**Reservas**
+
+| Id | Hotel | Entrada | Salida | Tipos reservados (tipo × nº, precio aplicado) | Cliente (DNI, nombre) | Pago |
+|---|---|---|---|---|---|---|
+| 1 | Hotel Sardinero | D | D+3 | DOBLE × 3, 90 € | 11111111A, Ana García López | VISA |
+| 2 | Hotel Sardinero | D+2 | D+5 | SUITE × 1, 200 € · DOBLE × 1, 90 € | 22222222B, Juan Pérez Martín | MASTERCARD |
+| 3 | Hotel Sardinero | D+10 | D+12 | INDIVIDUAL × 2, 60 € | 33333333C, Eva López Ruiz | AMERICAN_EXPRESS |
+| 4 | Hotel Bahía | D | D+2 | DOBLE × 3, 80 € | 11111111A, Ana García López | VISA |
+
+**Habitaciones libres que se derivan (S1)**, usadas en los casos anteriores:
+
+- Hotel Sardinero, D → D+3. Se solapan las reservas 1 y 2; la 3 no.
+  - INDIVIDUAL: 2 − 0 = **2**
+  - DOBLE: 5 − 3 − 1 = **1**
+  - SUITE: 1 − 1 = **0**
+- Hotel Bahía, D → D+2. Se solapa la reserva 4. DOBLE: 3 − 3 = **0**.
+- Hotel Bahía, D+2 → D+3 o D+2 → D+4. La reserva 4 sale en D+2 y no se solapa. DOBLE: **3**.

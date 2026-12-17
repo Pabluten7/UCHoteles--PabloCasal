@@ -1,0 +1,111 @@
+@startuml diseno-detallado
+' Práctica 3.1 - UCHoteles - Diseño detallado: diagrama de clases que refina
+' el modelo de dominio (Figura 1). Independiente de la tecnología.
+skinparam classAttributeIconSize 0
+hide empty members
+hide circle
+
+package "Dominio" {
+
+  class Hotel {
+    -id : Integer {id}
+    -nombre : String {unique}
+    -direccion : String
+    -localidad : String
+    -categoria : Categoria
+    +habitacionDeTipo(tipo : TipoHabitacion) : Habitacion [0..1]
+  }
+
+  class Habitacion {
+    -id : Integer {id}
+    -tipo : TipoHabitacion
+    -precioPorNoche : Real
+    -disponibles : Integer
+  }
+
+  class Reserva {
+    -id : Integer {id}
+    -fechaEntrada : Date
+    -fechaSalida : Date
+    -/importe : Real
+    +numNoches() : Integer
+  }
+
+  class ReservaTipoHabitacion {
+    -id : Integer {id}
+    -numHabitaciones : Integer
+    -precioPorNoche : Real
+  }
+
+  class DatosCliente {
+    -id : Integer {id}
+    -dni : String
+    -nombre : String
+    -primerApellido : String
+    -segundoApellido : String
+    -email : String
+  }
+
+  class DatosPago {
+    -id : Integer {id}
+    -tipo : TipoTarjeta
+    -numTarjeta : String
+    -cvc : String
+    -mesCaducidad : Integer
+    -anhoCaducidad : Integer
+  }
+
+  enum Categoria <<enumeration>> {
+    ONE_STAR
+    TWO_STARS
+    THREE_STARS
+    FOUR_STARS
+    FIVE_STARS
+  }
+
+  enum TipoHabitacion <<enumeration>> {
+    INDIVIDUAL
+    DOBLE
+    JUNIOR_SUITE
+    SUITE
+  }
+
+  enum TipoTarjeta <<enumeration>> {
+    MASTERCARD
+    VISA
+    AMERICAN_EXPRESS
+  }
+
+  class DisponibilidadHabitacion <<dataType>> {
+    +habitacion : Habitacion
+    +libres : Integer
+  }
+}
+
+' Composiciones (la parte no existe sin el todo)
+Hotel "1" *--> "1..* habitaciones\n{tipo único por hotel}" Habitacion
+Reserva "1" *--> "1..* tiposHabitacion" ReservaTipoHabitacion
+Reserva "1" *--> "1 cliente" DatosCliente
+Reserva "1" *--> "1 datosPago" DatosPago
+
+' Asociaciones navegables en un solo sentido
+Reserva "*" --> "1 hotel" Hotel
+ReservaTipoHabitacion "*" --> "1 habitacion" Habitacion
+
+note bottom of Reserva
+  /importe = Σ (lt.numHabitaciones × lt.precioPorNoche) × numNoches()
+             para cada lt en tiposHabitacion            (S3)
+  numNoches() = días entre fechaEntrada y fechaSalida
+  {fechaSalida > fechaEntrada}                           (S6)
+end note
+
+note bottom of ReservaTipoHabitacion
+  precioPorNoche: precio del tipo en el
+  momento de reservar (S3); numHabitaciones >= 1
+end note
+
+note right of Habitacion
+  Tipo de habitación de un hotel:
+  {precioPorNoche > 0, disponibles >= 0}  (S15)
+end note
+@enduml

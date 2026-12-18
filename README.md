@@ -4,21 +4,26 @@ Práctica 3 de Procesos de la Ingeniería del Software (4º Grado en Ingeniería
 
 Aplicación multicapa Jakarta EE para gestionar reservas de hoteles, desplegada en GlassFish 7.1.1 y construida con Maven.
 
-## Módulos previstos (según la especificación)
+## Módulos (según la especificación)
 
 La aplicación se despliega en un único `UCHoteles.ear` que contiene:
 
 | Módulo | Artefacto | Contenido |
 |---|---|---|
 | UCHotelesCommon | `UCHotelesCommon.jar` | Clases e interfaces comunes al resto de módulos |
-| UCHotelesDAO | `UCHotelesDAO.jar` | Componentes de la capa DAO (persistencia) |
+| UCHotelesDAO | `UCHotelesDAO.jar` | Componentes de la capa DAO (persistencia). En la 3.2 son esqueletos; se implementan en la 3.3 |
 | UCHotelesBusiness | `UCHotelesBusiness.jar` | Componentes de la capa de negocio |
-| UCHotelesWeb | `UCHotelesWeb.war` | Componentes de la capa de presentación web |
+| UCHotelesWeb | `UCHotelesWeb.war` | Componentes de la capa de presentación web (práctica 3.4) |
 | UCHotelesEAR | `UCHoteles.ear` | Empaquetado de la aplicación completa |
 
 ## Documentación
 
-- `docs/`: informe de la práctica 3.1 (arquitectura, diseño detallado y plan de pruebas) y material de análisis.
+- `docs/`: informe de la práctica (3.1: arquitectura, diseño detallado y plan de pruebas; 3.2: implementación de la capa de negocio) y material de análisis.
+
+## Compilar y desplegar
+
+- `mvn clean install` compila los módulos, pasa las pruebas unitarias y genera `UCHotelesEAR/target/UCHoteles.ear`.
+- `asadmin deploy --force=true UCHotelesEAR/target/UCHoteles.ear` lo despliega en GlassFish.
 
 ## Flujo de trabajo con Git
 
@@ -30,4 +35,4 @@ La aplicación se despliega en un único `UCHoteles.ear` que contiene:
   - `p3.4-web`
   - `p3.5-seguridad`
 - Al terminar una subpráctica: push de la rama, Pull Request `p3.x-… → main` en GitHub, *Merge*, y después `git checkout main` y `git pull`.
-- Integración continua (GitHub Actions, a partir de la 3.2, cuando exista el `pom.xml` raíz): fichero `.github/workflows/build.yml` basado en el del seminario. Se lanza en cada `push` a cualquier rama y en cada `pull_request` a `main`.
+- Integración continua (GitHub Actions, desde la 3.2): fichero `.github/workflows/build.yml` basado en el del seminario. Se lanza en cada `push` a cualquier rama y en cada `pull_request` a `main`, y ejecuta `mvn -B clean package`.

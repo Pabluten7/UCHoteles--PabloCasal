@@ -4,14 +4,32 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.*;
+
 @SuppressWarnings("serial")
+@Entity
+@Table(name = "Hoteles")
+@NamedQueries({
+	@NamedQuery(name = "Hotel.porNombre", query = "SELECT h FROM Hotel h WHERE h.nombre = :nombre"),
+	@NamedQuery(name = "Hotel.porLocalidad", query = "SELECT h FROM Hotel h WHERE h.localidad = :localidad ORDER BY h.nombre"),
+	@NamedQuery(name = "Hotel.todos", query = "SELECT h FROM Hotel h ORDER BY h.nombre")
+})
 public class Hotel implements Serializable {
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Integer id;
+	@Column(name = "nombre", nullable = false, unique = true)
 	private String nombre;
+	@Column(name = "direcc")
 	private String direccion;
+	@Column(name = "localid")
 	private String localidad;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "categ")
 	private Categoria categoria;
+	@OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+	@JoinColumn(name = "Hotel_FK")
 	private List<Habitacion> habitaciones = new ArrayList<Habitacion>();
 
 	public Hotel() {

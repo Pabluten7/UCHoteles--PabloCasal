@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Unidad de persistencia SOLO para la prueba unitaria de la capa DAO.
+     Usa la base de datos de pruebas uchoteles_test (no la de la aplicación)
+     y regenera las tablas cada vez que se crea, para partir siempre del Anexo 1. -->
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence
+             https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+	<persistence-unit name="UCHotelesTestPU" transaction-type="RESOURCE_LOCAL">
+		<provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
+		<class>es.unican.ps.uchoteles.entities.Hotel</class>
+		<class>es.unican.ps.uchoteles.entities.Habitacion</class>
+		<class>es.unican.ps.uchoteles.entities.Reserva</class>
+		<class>es.unican.ps.uchoteles.entities.ReservaTipoHabitacion</class>
+		<class>es.unican.ps.uchoteles.entities.DatosCliente</class>
+		<class>es.unican.ps.uchoteles.entities.DatosPago</class>
+		<exclude-unlisted-classes>true</exclude-unlisted-classes>
+		<properties>
+			<property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver" />
+			<property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3306/uchoteles_test?useSSL=false&amp;allowPublicKeyRetrieval=true" />
+			<property name="jakarta.persistence.jdbc.user" value="root" />
+			<property name="jakarta.persistence.jdbc.password" value="root" />
+			<property name="eclipselink.ddl-generation" value="drop-and-create-tables" />
+			<property name="eclipselink.ddl-generation.output-mode" value="database" />
+			<property name="eclipselink.logging.level" value="WARNING" />
+		</properties>
+	</persistence-unit>
+</persistence>

@@ -2,12 +2,22 @@ package es.unican.ps.uchoteles.entities;
 
 import java.io.Serializable;
 
+import jakarta.persistence.*;
+
 @SuppressWarnings("serial")
+@Entity
+@Table(name = "ReservasTipoHabitacion")
 public class ReservaTipoHabitacion implements Serializable {
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Integer id;
+	@Column(name = "numHab")
 	private int numHabitaciones;
+	@Column(name = "precio")
 	private double precioPorNoche;
+	@ManyToOne(optional = false)
+	@JoinColumn(name = "Habitacion_FK", nullable = false)
 	private Habitacion habitacion;
 
 	public ReservaTipoHabitacion() {

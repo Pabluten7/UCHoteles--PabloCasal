@@ -11,18 +11,20 @@ La aplicación se despliega en un único `UCHoteles.ear` que contiene:
 | Módulo | Artefacto | Contenido |
 |---|---|---|
 | UCHotelesCommon | `UCHotelesCommon.jar` | Clases e interfaces comunes al resto de módulos |
-| UCHotelesDAO | `UCHotelesDAO.jar` | Componentes de la capa DAO (persistencia). En la 3.2 son esqueletos; se implementan en la 3.3 |
+| UCHotelesDAO | `UCHotelesDAO.jar` | Componentes de la capa DAO (persistencia con JPA y MySQL, práctica 3.3) |
 | UCHotelesBusiness | `UCHotelesBusiness.jar` | Componentes de la capa de negocio |
+| UCHotelesIntegracion | — (no se empaqueta) | Pruebas de integración negocio + DAO con el contenedor embebido |
 | UCHotelesWeb | `UCHotelesWeb.war` | Componentes de la capa de presentación web (práctica 3.4) |
 | UCHotelesEAR | `UCHoteles.ear` | Empaquetado de la aplicación completa |
 
 ## Documentación
 
-- `docs/`: informe de la práctica (3.1: arquitectura, diseño detallado y plan de pruebas; 3.2: implementación de la capa de negocio) y material de análisis.
+- `docs/`: informe de la práctica (3.1: arquitectura, diseño detallado y plan de pruebas; 3.2: implementación de la capa de negocio; 3.3: capa de persistencia) y material de análisis.
 
 ## Compilar y desplegar
 
-- `mvn clean install` compila los módulos, pasa las pruebas unitarias y genera `UCHotelesEAR/target/UCHoteles.ear`.
+- Requisitos (práctica 3.3): MySQL 8.0.30 con las bases de datos `uchoteles` y `uchoteles_test`, y en GlassFish el pool `UCHotelesPool` y el recurso `jdbc/uchoteles` (ver `docs/3.3-persistencia.md`).
+- `mvn clean install` compila los módulos, pasa las pruebas unitarias y las de integración y genera `UCHotelesEAR/target/UCHoteles.ear`. Las de integración necesitan la variable `GLASSFISH_HOME` y el dominio de GlassFish parado; para saltarlas: `mvn clean install -DskipITs`.
 - `asadmin deploy --force=true UCHotelesEAR/target/UCHoteles.ear` lo despliega en GlassFish.
 
 ## Flujo de trabajo con Git
@@ -35,4 +37,4 @@ La aplicación se despliega en un único `UCHoteles.ear` que contiene:
   - `p3.4-web`
   - `p3.5-seguridad`
 - Al terminar una subpráctica: push de la rama, Pull Request `p3.x-… → main` en GitHub, *Merge*, y después `git checkout main` y `git pull`.
-- Integración continua (GitHub Actions, desde la 3.2): fichero `.github/workflows/build.yml` basado en el del seminario. Se lanza en cada `push` a cualquier rama y en cada `pull_request` a `main`, y ejecuta `mvn -B clean package`.
+- Integración continua (GitHub Actions, desde la 3.2): fichero `.github/workflows/build.yml` basado en el del seminario. Se lanza en cada `push` a cualquier rama y en cada `pull_request` a `main`, y ejecuta `mvn -B clean package` (pruebas unitarias, con un contenedor `mysql:8.0.30` para la de la capa DAO).

@@ -2,13 +2,22 @@ package es.unican.ps.uchoteles.entities;
 
 import java.io.Serializable;
 
+import jakarta.persistence.*;
+
 @SuppressWarnings("serial")
+@Entity
+@Table(name = "DatosClientes")
 public class DatosCliente implements Serializable {
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Integer id;
+	@Column(name = "dni", nullable = false)
 	private String dni;
 	private String nombre;
+	@Column(name = "apellid1")
 	private String primerApellido;
+	@Column(name = "apellid2")
 	private String segundoApellido;
 	private String email;
 

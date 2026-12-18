@@ -6,15 +6,35 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.*;
+
 @SuppressWarnings("serial")
+@Entity
+@Table(name = "Reservas")
+@NamedQueries({
+	@NamedQuery(name = "Reserva.porHotel", query = "SELECT r FROM Reserva r WHERE r.hotel.id = :idHotel ORDER BY r.id"),
+	@NamedQuery(name = "Reserva.todas", query = "SELECT r FROM Reserva r ORDER BY r.id")
+})
 public class Reserva implements Serializable {
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Integer id;
+	@Column(name = "fEntrada", nullable = false)
 	private LocalDate fechaEntrada;
+	@Column(name = "fSalida", nullable = false)
 	private LocalDate fechaSalida;
+	@ManyToOne(optional = false)
+	@JoinColumn(name = "Hotel_FK", nullable = false)
 	private Hotel hotel;
+	@OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+	@JoinColumn(name = "Reserva_FK")
 	private List<ReservaTipoHabitacion> tiposHabitacion = new ArrayList<ReservaTipoHabitacion>();
+	@OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+	@JoinColumn(name = "DatosCliente_FK")
 	private DatosCliente cliente;
+	@OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+	@JoinColumn(name = "DatosPago_FK")
 	private DatosPago datosPago;
 
 	public Reserva() {

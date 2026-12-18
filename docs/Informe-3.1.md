@@ -2,9 +2,9 @@
 
 **Procesos de la Ingeniería del Software** · 4º Grado en Ingeniería Informática · Universidad de Cantabria · Curso 2026-27
 
-Diseño de una aplicación multicapa basada en componentes: **arquitectura, diseño detallado y plan de pruebas** (práctica 3.1).
+Diseño de una aplicación multicapa basada en componentes: **arquitectura, diseño detallado y plan de pruebas** (práctica 3.1), e **implementación de la capa de negocio** (práctica 3.2).
 
-> Documento generado con `docs/generar_informe.py` a partir de `3.1-supuestos.md`, `3.1-arquitectura.md`, `3.1-diseno-detallado.md` y `3.1-plan-pruebas.md`. Si se cambia uno de ellos, se vuelve a generar. Los diagramas son las imágenes exportadas del modelo StarUML `docs/modelo/UCHoteles-diseno.mdj`.
+> Documento generado con `docs/generar_informe.py` a partir de `3.1-supuestos.md`, `3.1-arquitectura.md`, `3.1-diseno-detallado.md`, `3.1-plan-pruebas.md` y `3.2-implementacion.md`. Si se cambia uno de ellos, se vuelve a generar. Los diagramas son las imágenes exportadas del modelo StarUML `docs/modelo/UCHoteles-diseno.mdj`.
 
 ## Índice
 
@@ -13,6 +13,7 @@ Diseño de una aplicación multicapa basada en componentes: **arquitectura, dise
 3. Arquitectura
 4. Diseño detallado y comprobación de los casos de uso
 5. Plan de pruebas
+6. Implementación de la capa de negocio (práctica 3.2)
 
 ---
 
@@ -654,3 +655,110 @@ D = hoy + 30 días.
   - SUITE: 1 − 1 = **0**
 - Hotel Bahía, D → D+2. Se solapa la reserva 4. DOBLE: 3 − 3 = **0**.
 - Hotel Bahía, D+2 → D+3 o D+2 → D+4. La reserva 4 sale en D+2 y no se solapa. DOBLE: **3**.
+
+---
+
+## 6. Implementación de la capa de negocio (práctica 3.2)
+
+La práctica 3.2 implementa la capa de negocio diseñada en la 3.1, codifica y ejecuta la prueba unitaria del método escogido en el plan de pruebas y despliega los componentes en GlassFish dentro de `UCHoteles.ear`. Este apartado recoge cómo se ha organizado el código y las decisiones que no fija el diseño de la 3.1.
+
+---
+
+### 6.1 Módulos Maven
+
+El proyecto raíz `UCHoteles` tiene empaquetado `pom`, Java 21 y las dependencias comunes: Jakarta EE API 10.0.0 (`provided`), JUnit 5.14.4 y Mockito 5.23.0, que son las versiones de la «Guía de instalación de software para prácticas». Se sigue la estructura del ejemplo Calculadora.
+
+| Módulo Maven | Empaquetado | Artefacto | Contenido |
+|---|---|---|---|
+| `UCHotelesCommon` | `jar` (librería) | `UCHotelesCommon.jar` | Clases del dominio, `DisponibilidadHabitacion`, las 6 excepciones y todas las interfaces (5 de negocio y 2 DAO), como pide el enunciado |
+| `UCHotelesDAO` | `jar` (EJB) | `UCHotelesDAO.jar` | `HotelesDAO` y `ReservasDAO`, de momento como esqueletos (apartado «Componentes DAO esqueleto») |
+| `UCHotelesBusiness` | `jar` (EJB) | `UCHotelesBusiness.jar` | `GestionHoteles`, `ProcesoReserva` y `GestionReservas`, todos en un único módulo, y su prueba unitaria |
+| `UCHotelesEAR` | `ear` | `UCHoteles.ear` | Common en `lib/` (`jarModule`), DAO y Business como `ejbModule` |
+
+`UCHotelesWeb.war` se crea en la práctica 3.4, que es la de la capa de presentación. Hasta entonces el `.ear` contiene los otros tres artefactos de la Figura 5.
+
+Paquetes (`es.unican.ps.uchoteles`):
+
+| Paquete | Módulo | Contenido |
+|---|---|---|
+| `entities` | Common | `Hotel`, `Habitacion`, `Reserva`, `ReservaTipoHabitacion`, `DatosCliente`, `DatosPago`, `DisponibilidadHabitacion` y las enumeraciones `Categoria`, `TipoHabitacion` y `TipoTarjeta` |
+| `exceptions` | Common | `AccesoDatosException`, `OperacionNoValidaException`, `HabitacionNoDisponibleException`, `BloqueoCaducadoException`, `ReservaNoAccesibleException` y `LimiteCancelacionException` |
+| `businessLayer` | Common | Interfaces de negocio |
+| `daoLayer` | Common | Interfaces DAO |
+| `businessLayer.impl` | Business | Componentes de negocio |
+| `daoLayer` | DAO | Componentes DAO |
+
+---
+
+### 6.2 Decisiones de implementación
+
+1. **Interfaces Local y Remote.** Cada interfaz del diseño es una interfaz Java sin anotaciones (por ejemplo, `IRealizarReserva`). De ella heredan `IRealizarReservaLocal` (`@Local`) e `IRealizarReservaRemote` (`@Remote`), como en el ejemplo de la profesora. Los componentes implementan las dos vistas. Entre componentes se usa la vista `Local`, porque están en la misma aplicación. La vista `Remote` permite usarlos desde fuera, por ejemplo desde la aplicación móvil de la especificación.
+2. **Tipo de bean.** `ProcesoReserva` es `@Stateful`, porque guarda la consulta y la selección de cada cliente (S2). `GestionHoteles`, `GestionReservas` y los DAO son `@Stateless`. Las dependencias entre componentes se inyectan con `@EJB`.
+3. **Dominio independiente de la plataforma.** Las clases del dominio son POJOs `Serializable`, con atributos privados, getters y setters. No llevan anotaciones de JPA: se añaden en la práctica 3.3, cuando se diseñe la base de datos. Se pueden pasar por la vista `Remote` porque son `Serializable`.
+4. **Tipos.** `Integer` → `Integer` en los identificadores, porque no tienen valor hasta que se guardan. En los contadores (`disponibles`, `numHabitaciones`, `libres`, mes y año de caducidad) se usa `int`. `Real` → `double`. `Date` → `LocalDate`, y `LocalDateTime` para el instante del bloqueo. Una consulta `[0..1]` sin resultado devuelve `null`, y una `[*]` sin resultados devuelve una lista vacía.
+5. **Excepciones.** Las 6 excepciones del diseño son comprobadas (`extends Exception`) y se declaran en las interfaces. Así son excepciones de aplicación para el contenedor EJB: llegan al cliente tal cual y no destruyen la instancia de `ProcesoReserva`. Una `RuntimeException` haría ambas cosas. Cada una lleva el mensaje de la especificación: por ejemplo, `HabitacionNoDisponibleException(DOBLE)` tiene el mensaje «Habitación de tipo DOBLE no disponible».
+6. **Inyección y pruebas.** Cada componente de negocio tiene un constructor sin parámetros, que usa el contenedor, y otro que recibe los DAO. La prueba unitaria usa el segundo para pasar los mocks, como en el ejemplo de mocks de clase (`GestionPisosTest`).
+
+---
+
+### 6.3 Componentes DAO esqueleto
+
+Los componentes de negocio necesitan los DAO (`@EJB IHotelesDAOLocal`, `@EJB IReservasDAOLocal`). Si en la aplicación no hay ningún bean que implemente esas interfaces, GlassFish no puede resolver la inyección y **rechaza el despliegue** del `.ear`. La capa DAO real (JPA y MySQL) es el contenido de la práctica 3.3.
+
+Para poder desplegar ya la capa de negocio, como pide el paso 3 del enunciado de la 3.2, se crea el módulo `UCHotelesDAO` con `HotelesDAO` y `ReservasDAO` como **esqueletos**:
+
+- son beans `@Stateless` que implementan las interfaces `IHotelesDAOLocal`/`Remote` e `IReservasDAOLocal`/`Remote` completas;
+- cada operación lanza `UnsupportedOperationException("Se implementa en la práctica 3.3")`;
+- no contienen lógica, ni entidades JPA, ni `persistence.xml`.
+
+Es lo mismo que hace el ejemplo de la profesora (`veIni-solucion-parcial`, clase `PeliculasDAO`). En la práctica 3.3 se sustituye el cuerpo de cada operación por su implementación con JPA, sin cambiar las interfaces ni la capa de negocio.
+
+Consecuencia: en la 3.2 los componentes de negocio están desplegados, pero sus operaciones no se pueden ejecutar de principio a fin en el servidor, porque todavía no hay datos. La lógica de negocio se comprueba con la prueba unitaria, en la que los DAO son mocks (apartado «Prueba unitaria de la capa de negocio»).
+
+---
+
+### 6.4 Componentes de negocio
+
+| Componente | Tipo | Interfaces | Lógica que implementa |
+|---|---|---|---|
+| `GestionHoteles` | `@Stateless` | `IConsultaHoteles`, `IGestionHoteles` | Búsquedas por nombre y localidad. Añadir tipo: el hotel existe, el tipo no está repetido (S16), precio > 0 y disponibles ≥ 0 (S15). Modificar: se validan todos los tipos antes de cambiar ninguno (S15). Eliminar: el tipo no puede tener reservas (S14). |
+| `ProcesoReserva` | `@Stateful` | `IRealizarReserva` | `consultarDisponibilidad`: valida las fechas (S6), calcula las libres por tipo (S1) y guarda hotel y fechas. `seleccionarHabitaciones`: vuelve a calcular las libres, guarda la selección con el precio por noche vigente y la hora, y devuelve el importe (S2, S3). `confirmarReserva`: comprueba los 10 minutos (S2), vuelve a comprobar la disponibilidad, guarda la reserva y devuelve su id (S7). |
+| `GestionReservas` | `@Stateless` | `IGestionReservas`, `IConsultaReservasHotel` | Consultar: comprueba el DNI. Cancelar: hoy ≤ entrada − 2 días (S17). Reservas de un hotel ordenadas por fecha de entrada (S18). |
+
+Cálculo de libres (S1): para cada tipo del hotel, `disponibles` menos las habitaciones de ese tipo de las reservas que se solapan (`entrada1 < salida2` y `entrada2 < salida1`). Las reservas se obtienen con `IReservasDAO.reservasPorHotel`, que no filtra. Si una selección incluye un mismo tipo varias veces, se suman sus cantidades.
+
+---
+
+### 6.5 Prueba unitaria de la capa de negocio
+
+Método escogido en el plan de pruebas: `ProcesoReserva.seleccionarHabitaciones`. Clase de prueba `ProcesoReservaTest` (JUnit 5 y Mockito), en `UCHotelesBusiness/src/test/java`. `IHotelesDAOLocal` e `IReservasDAOLocal` son mocks que devuelven los datos del Anexo 1 del plan, con D = hoy + 30 días.
+
+| Caso del plan | Método de prueba | Resultado esperado | ¿Pasa? |
+|---|---|---|---|
+| UPR.1a | `testUPR1a_unTipoNIgualALibres` | 270.0 | Sí |
+| UPR.1b | `testUPR1b_unTipoNIgualA1` | 180.0 | Sí |
+| UPR.1c | `testUPR1c_variosTipos` | 630.0 | Sí |
+| UPR.1d | `testUPR1d_unaNocheYReservaQueTerminaElDiaDeEntrada` | 240.0 | Sí |
+| UPR.1e | `testUPR1e_nIgualALibresMasUno` | `HabitacionNoDisponibleException` (INDIVIDUAL) | Sí |
+| UPR.1f | `testUPR1f_nMayorQueLibres` | `HabitacionNoDisponibleException` (DOBLE) | Sí |
+| UPR.1g | `testUPR1g_tipoConCeroLibres` | `HabitacionNoDisponibleException` (SUITE) | Sí |
+| UPR.1h | `testUPR1h_tipoQueNoExisteEnElHotel` | `HabitacionNoDisponibleException` (JUNIOR_SUITE) | Sí |
+| UPR.1i | `testUPR1i_nIgualA0` | `OperacionNoValidaException` | Sí |
+| UPR.1j | `testUPR1j_seleccionVacia` | `OperacionNoValidaException` | Sí |
+| UPR.1k | `testUPR1k_sinConsultaPrevia` | `OperacionNoValidaException` | Sí |
+| UPR.1l | `testUPR1l_falloDeAccesoADatos` | `AccesoDatosException` | Sí |
+
+Las tres comprobaciones adicionales del plan también se codifican:
+
+- en los casos válidos, `reservasPorHotel` se llama dos veces: en la consulta previa y otra vez al seleccionar;
+- en los casos no válidos, una llamada posterior a `confirmarReserva` lanza `OperacionNoValidaException`, porque no se ha guardado ninguna selección;
+- `creaReserva` no se llama al seleccionar. En UPR.1a se confirma después y se comprueba que se guarda la selección: DOBLE × 1 a 90 €.
+
+Ejecución con `mvn clean install`: **12 pruebas, 0 fallos, 0 errores**.
+
+---
+
+### 6.6 Despliegue e integración continua
+
+- **Despliegue.** `UCHoteles.ear` se despliega en GlassFish 7.1.1 con `asadmin deploy UCHoteles.ear` o con el `maven-glassfish-plugin` del módulo EAR (puerto HTTP 8081). GlassFish registra los 5 beans: `HotelesDAO`, `ReservasDAO`, `GestionHoteles`, `ProcesoReserva` y `GestionReservas`. Por ejemplo, `java:global/UCHoteles/UCHotelesBusiness/ProcesoReserva!es.unican.ps.uchoteles.businessLayer.IRealizarReservaRemote`.
+- **GitHub Actions.** `.github/workflows/build.yml`, basado en el del seminario. Se lanza en cada `push` a cualquier rama y en cada *pull request* a `main`, y ejecuta `mvn -B clean package`, que compila y pasa las pruebas. Se usa la distribución `temurin` de Java 21 en lugar de `adopt`: AdoptOpenJDK pasó a Eclipse Temurin y las versiones nuevas de `setup-java` ya no admiten `adopt`.

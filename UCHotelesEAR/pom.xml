@@ -1,0 +1,89 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>es.unican.ps</groupId>
+		<artifactId>UCHoteles</artifactId>
+		<version>0.0.1</version>
+	</parent>
+
+	<artifactId>UCHotelesEAR</artifactId>
+	<packaging>ear</packaging>
+
+	<dependencies>
+		<dependency>
+			<groupId>es.unican.ps</groupId>
+			<artifactId>UCHotelesCommon</artifactId>
+			<version>0.0.1</version>
+		</dependency>
+		<dependency>
+			<groupId>es.unican.ps</groupId>
+			<artifactId>UCHotelesDAO</artifactId>
+			<version>0.0.1</version>
+			<type>ejb</type>
+		</dependency>
+		<dependency>
+			<groupId>es.unican.ps</groupId>
+			<artifactId>UCHotelesBusiness</artifactId>
+			<version>0.0.1</version>
+			<type>ejb</type>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<finalName>UCHoteles</finalName>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-ear-plugin</artifactId>
+				<version>3.3.0</version>
+				<configuration>
+					<defaultLibBundleDir>lib</defaultLibBundleDir>
+					<modules>
+						<jarModule>
+							<groupId>es.unican.ps</groupId>
+							<artifactId>UCHotelesCommon</artifactId>
+							<bundleFileName>UCHotelesCommon.jar</bundleFileName>
+						</jarModule>
+						<ejbModule>
+							<groupId>es.unican.ps</groupId>
+							<artifactId>UCHotelesDAO</artifactId>
+							<bundleFileName>UCHotelesDAO.jar</bundleFileName>
+						</ejbModule>
+						<ejbModule>
+							<groupId>es.unican.ps</groupId>
+							<artifactId>UCHotelesBusiness</artifactId>
+							<bundleFileName>UCHotelesBusiness.jar</bundleFileName>
+						</ejbModule>
+					</modules>
+				</configuration>
+			</plugin>
+
+			<plugin>
+				<groupId>org.glassfish.maven.plugin</groupId>
+				<artifactId>maven-glassfish-plugin</artifactId>
+				<version>2.1</version>
+				<configuration>
+					<glassfishDirectory>${local.glassfish.home}</glassfishDirectory>
+					<user>admin</user>
+					<passwordFile>${local.glassfish.passfile}</passwordFile>
+					<domain>
+						<name>domain1</name>
+						<httpPort>8081</httpPort>
+						<adminPort>4848</adminPort>
+					</domain>
+					<components>
+						<component>
+							<name>${project.build.finalName}</name>
+							<artifact>target/${project.build.finalName}.ear</artifact>
+						</component>
+					</components>
+					<echo>true</echo>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>

@@ -2,12 +2,22 @@ package es.unican.ps.uchoteles.entities;
 
 import java.io.Serializable;
 
+import jakarta.persistence.*;
+
 @SuppressWarnings("serial")
+@Entity
+@Table(name = "Habitaciones", uniqueConstraints = @UniqueConstraint(columnNames = { "Hotel_FK", "tipo" }))
 public class Habitacion implements Serializable {
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Integer id;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "tipo", nullable = false)
 	private TipoHabitacion tipo;
+	@Column(name = "precio")
 	private double precioPorNoche;
+	@Column(name = "dispon")
 	private int disponibles;
 
 	public Habitacion() {

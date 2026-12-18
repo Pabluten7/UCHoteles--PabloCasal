@@ -2,14 +2,25 @@ package es.unican.ps.uchoteles.entities;
 
 import java.io.Serializable;
 
+import jakarta.persistence.*;
+
 @SuppressWarnings("serial")
+@Entity
+@Table(name = "DatosPagos")
 public class DatosPago implements Serializable {
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Integer id;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "tipo")
 	private TipoTarjeta tipo;
+	@Column(name = "numTarj")
 	private String numTarjeta;
 	private String cvc;
+	@Column(name = "mesCad")
 	private int mesCaducidad;
+	@Column(name = "anhoCad")
 	private int anhoCaducidad;
 
 	public DatosPago() {

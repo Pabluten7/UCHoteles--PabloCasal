@@ -2,9 +2,9 @@
 
 **Procesos de la Ingeniería del Software** · 4º Grado en Ingeniería Informática · Universidad de Cantabria · Curso 2026-27
 
-Diseño de una aplicación multicapa basada en componentes: **arquitectura, diseño detallado y plan de pruebas** (práctica 3.1), e **implementación de la capa de negocio** (práctica 3.2).
+Diseño de una aplicación multicapa basada en componentes: **arquitectura, diseño detallado y plan de pruebas** (práctica 3.1), e implementación de las capas de **negocio** (práctica 3.2), **persistencia** (práctica 3.3) y **presentación web** (práctica 3.4).
 
-> Documento generado con `docs/generar_informe.py` a partir de `3.1-supuestos.md`, `3.1-arquitectura.md`, `3.1-diseno-detallado.md`, `3.1-plan-pruebas.md`, `3.2-implementacion.md` y `3.3-persistencia.md`. Si se cambia uno de ellos, se vuelve a generar. Los diagramas son las imágenes exportadas del modelo StarUML `docs/modelo/UCHoteles-diseno.mdj`.
+> Documento generado con `docs/generar_informe.py` a partir de `3.1-supuestos.md`, `3.1-arquitectura.md`, `3.1-diseno-detallado.md`, `3.1-plan-pruebas.md`, `3.2-implementacion.md`, `3.3-persistencia.md` y `3.4-web.md`. Si se cambia uno de ellos, se vuelve a generar. Los diagramas son las imágenes exportadas del modelo StarUML `docs/modelo/UCHoteles-diseno.mdj`.
 
 ## Índice
 
@@ -15,6 +15,7 @@ Diseño de una aplicación multicapa basada en componentes: **arquitectura, dise
 5. Plan de pruebas
 6. Implementación de la capa de negocio (práctica 3.2)
 7. Capa de persistencia con JPA (práctica 3.3)
+8. Capa de presentación web (práctica 3.4)
 
 ---
 
@@ -938,3 +939,163 @@ Requisitos para ejecutarla: MySQL arrancado, la variable de entorno `GLASSFISH_H
 
 - MySQL 8.0.30 está instalado a partir del archivo ZIP oficial (`mysql-8.0.30-winx64.zip`, sin instalador) en `C:\Users\Usuario\mysql`, con `my.ini` y la carpeta `data` ahí mismo. Se arranca con `mysqld --defaults-file=C:\Users\Usuario\mysql\my.ini`. La guía recomienda instalarlo como servicio de Windows que arranque con el equipo, lo que necesita permisos de administrador; se puede registrar después con `mysqld --install MySQL80 --defaults-file=C:\Users\Usuario\mysql\my.ini` desde una consola de administrador.
 - Bases de datos: `uchoteles` (aplicación y prueba de integración) y `uchoteles_test` (prueba unitaria de la capa DAO). Usuario `root`, contraseña `root`, como el ejemplo de la guía. Son credenciales de un MySQL local de prácticas.
+
+---
+
+## 8. Capa de presentación web (práctica 3.4)
+
+La práctica 3.4 desarrolla la parte de la interfaz web que corresponde a realizar una reserva (CU-03, que incluye CU-01 y CU-02), la despliega con el resto de la aplicación y la comprueba con las pruebas de aceptación del plan. El enunciado dice que basta con esa funcionalidad, así que las vistas de consultar y cancelar reservas y las del gerente no se implementan.
+
+---
+
+### 8.1 Diseño de la interfaz
+
+Se parte de la propuesta de interfaz de la especificación, con los cambios de los supuestos S8 y S9: la lista de hoteles muestra nombre, categoría y dirección; no existe el tipo «Triple»; y se piden todos los datos de `DatosCliente` y `DatosPago`. El botón *Gestionar Reservas* de la propuesta no se incluye, porque lleva a una parte que no se implementa.
+
+#### 8.1.1 Vistas (Facelets)
+
+| Vista | Qué muestra | Qué introduce el usuario | Pasos de CU-03 |
+|---|---|---|---|
+| `index.xhtml` | Central de Reservas | Nombre del hotel o localidad | 1 (CU-01 y CU-02) |
+| `hoteles.xhtml` | Hoteles encontrados: nombre, categoría y dirección | Fechas de entrada y salida, y el hotel | 1, 2 y 3 |
+| `disponibilidad.xhtml` | Hotel, fechas y tipos con habitaciones libres: tipo, libres y precio por noche | Número de habitaciones de cada tipo | 4, 5 y 6 |
+| `datosReserva.xhtml` | Importe total | Datos del cliente y de la tarjeta | 8 y 9 |
+| `confirmacion.xhtml` | Identificador de la reserva | — | 10 |
+
+Las cinco usan la plantilla `WEB-INF/templates/layout.xhtml`, que pone el título, los mensajes de error generales (`h:messages`) y el pie.
+
+![Figura 4. Lista de hoteles](capturas/3.4-hoteles.png)
+
+![Figura 5. Disponibilidad de habitaciones](capturas/3.4-disponibilidad.png)
+
+![Figura 6. Datos de la reserva](capturas/3.4-datosReserva.png)
+
+#### 8.1.2 Conversión y validación
+
+Los mensajes de cada campo se muestran a su lado con `h:message`.
+
+| Campo | Conversión | Validación |
+|---|---|---|
+| Fechas de entrada y salida | `f:convertDateTime` a `LocalDate`. El campo es `type="date"`, así que el navegador muestra un calendario | Obligatorias |
+| Número de habitaciones | Automática a `int` | Obligatorio y no negativo (`f:validateLongRange`) |
+| Nombre, primer apellido | — | Obligatorios. El segundo apellido es opcional |
+| DNI | — | Obligatorio, 8 cifras y una letra mayúscula (`f:validateRegex`) |
+| Email | — | Obligatorio, con formato de dirección de correo (`f:validateRegex`) |
+| Tipo de tarjeta | Automática al enumerado `TipoTarjeta` | Obligatorio, se elige de una lista |
+| Número de tarjeta y CVC | — | Obligatorios, de 13 a 19 cifras y de 3 o 4 cifras (`f:validateRegex`) |
+| Mes y año de caducidad | Automática a `Integer` | Obligatorios. Mes de 1 a 12 y año no anterior al actual (`f:validateLongRange`) |
+| Precios e importe (salida) | `f:convertNumber`, dos decimales y € | — |
+
+Solo se comprueba el formato. Las reglas de negocio (fechas válidas, habitaciones suficientes, bloqueo) las comprueba `ProcesoReserva` y la vista muestra el mensaje de la excepción. No se comprueba la letra del DNI ni la tarjeta contra ningún sistema externo (S8).
+
+#### 8.1.3 Navegación
+
+![Figura 7. Navegación entre las vistas](capturas/3.4-navegacion.png)
+
+| Desde | Acción | Si va bien | Si hay error |
+|---|---|---|---|
+| `index` | *Buscar* | `hoteles` | `index`: "Hotel no encontrado", "No existen hoteles para esa localidad" o "Error en acceso a datos" |
+| `hoteles` | *Consultar disponibilidad* | `disponibilidad` | `hoteles`: "No hay disponibilidad, pruebe otras fechas", "Operación no válida: fechas no válidas" o "Error en acceso a datos" |
+| `hoteles` | *Inicio* | `index` | — |
+| `disponibilidad` | *Reservar* | `datosReserva` | `disponibilidad`: "Habitación de tipo XXXX no disponible", "Operación no válida: no se ha seleccionado ninguna habitación" o "Error en acceso a datos" |
+| `disponibilidad` | *Volver* | `hoteles` | — |
+| `datosReserva` | *Enviar* | `confirmacion` | `disponibilidad`, con las habitaciones libres actualizadas: "Habitación de tipo XXXX no disponible" o "Tiempo de bloqueo agotado, vuelva a seleccionar las habitaciones". `datosReserva`: "Error en acceso a datos" |
+| `datosReserva` | *Volver* | `disponibilidad` | — |
+| `confirmacion` | *Cerrar* | `index`, con una sesión nueva | — |
+
+Cuando una acción va bien se navega con redirección (`?faces-redirect=true`). Así la dirección del navegador es la de la página que se ve y, al recargar la confirmación, no se vuelve a enviar la reserva. Cuando hay un error no se redirige, para que el mensaje no se pierda.
+
+Si se escribe a mano la dirección de una vista sin haber pasado por las anteriores, `f:viewAction` lleva a `index`. También se vuelve a `index` si ha caducado la sesión (`ViewExpiredException` en `web.xml`).
+
+#### 8.1.4 Backing Beans
+
+Hay un Backing Bean, `ReservaBean`, que realiza la parte de reservar del componente `VistaUsuario` de la arquitectura.
+
+| Aspecto | Diseño |
+|---|---|
+| Alcance | `@SessionScoped`. La reserva ocupa varias páginas y `ProcesoReserva` guarda el estado de cada cliente: hace falta una instancia del bean de negocio por sesión |
+| Dependencias con la capa de negocio (`@EJB`) | `IConsultaHotelesLocal` (`GestionHoteles`) e `IRealizarReservaLocal` (`ProcesoReserva`) |
+| Atributos de entrada | `nombre`, `localidad`, `fechaEntrada`, `fechaSalida`, `cliente`, `pago`, `mesCaducidad`, `anhoCaducidad` |
+| Atributos de salida | `hoteles`, `hotel`, `importe`, `idReserva` |
+| Atributo de entrada y salida | `lineas`: lista de `LineaSeleccion`, una por fila de la tabla de disponibilidad |
+
+| Operación | Operación de negocio |
+|---|---|
+| `doBuscar()` | `hotelPorNombre` si se ha escrito un nombre; si no, `hotelesPorLocalidad` |
+| `doConsultarDisponibilidad(hotel)` | `consultarDisponibilidad` |
+| `doReservar()` | `seleccionarHabitaciones`, con los tipos en los que se ha pedido al menos una habitación |
+| `doEnviar()` | `confirmarReserva`. Si la selección ya no vale, `consultarDisponibilidad` otra vez |
+| `doCerrar()` | Ninguna. Cierra la sesión |
+
+`LineaSeleccion` no es un Backing Bean. Es una clase auxiliar que une una `DisponibilidadHabitacion` con el número de habitaciones que escribe el usuario.
+
+Decisiones:
+
+1. **Sin lógica de negocio en la capa web.** El bean no calcula importes ni comprueba disponibilidad. Los mensajes salen de las excepciones de negocio. Solo los resultados vacíos, que no son excepciones, se traducen en el bean al mensaje de la especificación.
+2. **Vista `Local`.** La capa web se despliega en el mismo `.ear` que la de negocio.
+3. **Datos personales.** Al confirmar, los datos del cliente y de la tarjeta se quitan de la sesión.
+4. **Sesión de 30 minutos**, más larga que los 10 de bloqueo (S2). Así, quien tarda más de 10 minutos ve el mensaje de bloqueo agotado y no una sesión caducada.
+
+---
+
+### 8.2 Módulo Maven y despliegue
+
+- **`UCHotelesWeb`** (empaquetado `war`) contiene toda la capa web: los Facelets, `ReservaBean`, `LineaSeleccion` y `web.xml`. Genera `UCHotelesWeb.war`.
+- **`UCHotelesEAR`** lo incluye como `webModule`, con la raíz `/UCHoteles`. `UCHoteles.ear` contiene ya los cuatro artefactos de la Figura 5 de la especificación.
+- La dependencia de `UCHotelesCommon` es `provided`, porque ya está en `lib/` del `.ear`. Si fuera también en `WEB-INF/lib`, las entidades y `persistence.xml` estarían repetidos.
+- `web.xml` declara el `Faces Servlet`, la página inicial, la duración de la sesión y la codificación UTF-8 de los formularios, necesaria para buscar "Hotel Bahía".
+
+Despliegue: `asadmin deploy --force=true UCHotelesEAR/target/UCHoteles.ear`. La aplicación queda en `http://localhost:8081/UCHoteles/`.
+
+**Cambio en la fuente de datos.** Al probar A1.h se vio que, después de parar y arrancar MySQL, la aplicación seguía dando "Error en acceso a datos", porque el pool conservaba las conexiones antiguas. Se ha activado la validación de conexiones, que las comprueba antes de usarlas:
+
+- `asadmin set resources.jdbc-connection-pool.UCHotelesPool.connection-validation-method=auto-commit`
+- `asadmin set resources.jdbc-connection-pool.UCHotelesPool.is-connection-validation-required=true`
+
+---
+
+### 8.3 Pruebas de aceptación
+
+Se han ejecutado los diez casos de Reservar del plan de pruebas (apartado «Pruebas de aceptación: CU-03 Reservar») sobre la aplicación desplegada en GlassFish, con MySQL y Google Chrome. Los datos de prueba son los del Anexo 1 y se cargan con `UCHotelesAceptacion/src/test/resources/anexo1.sql`.
+
+| Caso | Resultado obtenido | ¿Pasa? | En `ReservarIT` |
+|---|---|---|---|
+| A1.a | INDIVIDUAL 2 libres a 60 € y DOBLE 1 libre a 90 €, sin SUITE. Importe 450 €. Reserva 5 guardada con sus datos | Sí | Sí |
+| A1.b | Dos hoteles en Santander. DOBLE 3 libres a 80 €. Importe 480 €. Reserva 5 | Sí | Sí |
+| A1.c | "No hay disponibilidad, pruebe otras fechas" | Sí | Sí |
+| A1.d | "Habitación de tipo DOBLE no disponible". No se guarda nada | Sí | Sí |
+| A1.e | El primer cliente obtiene la reserva 5. El segundo ve "Habitación de tipo DOBLE no disponible" y su reserva no se guarda | Sí | Sí |
+| A1.f | Importe 180 €. Tras 10 minutos y 11 segundos de espera: "Tiempo de bloqueo agotado, vuelva a seleccionar las habitaciones". No se guarda la reserva y se puede volver a seleccionar | Sí | No |
+| A1.g | "Operación no válida: fechas no válidas". No se muestra disponibilidad | Sí | Sí |
+| A1.h | "Error en acceso a datos" con MySQL parado | Sí | No |
+| A1.i | "Error en acceso a datos" con MySQL parado | Sí | No |
+| A1.j | "Error en acceso a datos" con MySQL parado. Al arrancarlo, la reserva no existe | Sí | No |
+
+Los cuatro casos que no están en `ReservarIT` se ejecutaron con Chrome manejado por un script aparte, esperando de verdad los 10 minutos o parando MySQL. En A1.h, A1.i y A1.j se comprobó además que, al volver a arrancar MySQL, se puede repetir la acción y seguir con la reserva.
+
+![Figura 8. Caso A1.d: no hay habitaciones suficientes](capturas/3.4-errorTipo.png)
+
+![Figura 9. Caso A1.f: bloqueo agotado](capturas/3.4-bloqueo.png)
+
+---
+
+### 8.4 Automatización con Selenium
+
+El enunciado pide automatizar al menos una prueba de aceptación. Se automatizan seis: A1.a a A1.e y A1.g. Las otras cuatro exigen esperar 10 minutos o parar el servidor MySQL.
+
+Están en la clase `ReservarIT` (JUnit 5 y Selenium 4.55.0) del módulo `UCHotelesAceptacion`:
+
+- antes de cada caso se carga el Anexo 1 con `anexo1.sql`, como pide el plan;
+- cada caso maneja Google Chrome como lo haría el usuario y comprueba lo que se ve en la página. A1.e abre dos navegadores;
+- donde el plan dice qué queda guardado, se comprueba también en la base de datos.
+
+Es un módulo aparte de `UCHotelesIntegracion` porque necesita la aplicación desplegada y el dominio de GlassFish **arrancado**, mientras que el contenedor embebido lo necesita **parado**. Por eso no se ejecuta en un `mvn install` normal, sino solo si se pide:
+
+- `mvn verify -pl UCHotelesAceptacion -DskipAceptacion=false`
+- con `-Dheadless=true` no se abre la ventana del navegador.
+
+Resultado: **6 pruebas, 0 fallos, 0 errores**.
+
+Selenium Manager, incluido en Selenium, descarga el ChromeDriver que corresponde a la versión de Chrome instalada. `anexo1.sql` borra todo lo que haya en la base de datos `uchoteles`. Como cambia los datos sin pasar por JPA, si GlassFish lleva arrancado desde otro día hay que volver a desplegar la aplicación antes de las pruebas, para vaciar la caché de EclipseLink.
+
+GitHub Actions compila estas pruebas, pero no las ejecuta, porque allí no hay GlassFish.

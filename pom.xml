@@ -12,8 +12,10 @@
 		<module>UCHotelesCommon</module>
 		<module>UCHotelesDAO</module>
 		<module>UCHotelesBusiness</module>
+		<module>UCHotelesWeb</module>
 		<module>UCHotelesIntegracion</module>
 		<module>UCHotelesEAR</module>
+		<module>UCHotelesAceptacion</module>
 	</modules>
 
 	<properties>

@@ -1,0 +1,60 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>es.unican.ps</groupId>
+		<artifactId>UCHoteles</artifactId>
+		<version>0.0.1</version>
+	</parent>
+
+	<!-- Pruebas de aceptación de Reservar automatizadas con Selenium, sobre la
+		aplicación ya desplegada en GlassFish. Necesitan el dominio arrancado (al
+		revés que UCHotelesIntegracion), así que solo se ejecutan si se piden:
+		mvn verify -pl UCHotelesAceptacion -DskipAceptacion=false -->
+	<artifactId>UCHotelesAceptacion</artifactId>
+	<packaging>jar</packaging>
+
+	<properties>
+		<skipAceptacion>true</skipAceptacion>
+	</properties>
+
+	<dependencies>
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-java</artifactId>
+			<version>4.55.0</version>
+			<scope>test</scope>
+		</dependency>
+		<!-- Para dejar la base de datos en el estado inicial del plan -->
+		<dependency>
+			<groupId>mysql</groupId>
+			<artifactId>mysql-connector-java</artifactId>
+			<version>8.0.30</version>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<version>3.5.4</version>
+				<configuration>
+					<skipITs>${skipAceptacion}</skipITs>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>

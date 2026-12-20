@@ -2,7 +2,7 @@
 """Genera el informe de la práctica (Informe-3.1.md, Informe-UCHoteles.docx e Informe-UCHoteles.pdf).
 
 1. Une los documentos de docs/ en Informe-3.1.md (fuente en Markdown).
-2. Lo convierte a HTML, con portada, índice y las imágenes de docs/diagramas/.
+2. Lo convierte a HTML, con portada, índice y las imágenes de docs/diagramas/ y docs/capturas/.
 3. Con Microsoft Word (automatización COM) guarda el .docx y exporta el .pdf.
 
 Uso (desde cualquier carpeta):  python docs/generar_informe.py
@@ -20,7 +20,8 @@ SECCIONES = [('2. Supuestos', '3.1-supuestos.md'), ('3. Arquitectura', '3.1-arqu
              ('4. Diseño detallado y comprobación de los casos de uso', '3.1-diseno-detallado.md'),
              ('5. Plan de pruebas', '3.1-plan-pruebas.md'),
              ('6. Implementación de la capa de negocio (práctica 3.2)', '3.2-implementacion.md'),
-             ('7. Capa de persistencia con JPA (práctica 3.3)', '3.3-persistencia.md')]
+             ('7. Capa de persistencia con JPA (práctica 3.3)', '3.3-persistencia.md'),
+             ('8. Capa de presentación web (práctica 3.4)', '3.4-web.md')]
 
 RESUMEN = """## 1. Resumen del análisis de la especificación
 
@@ -74,13 +75,13 @@ def generar_markdown():
     cab = ('# UCHoteles – Informe de la Práctica 3\n\n'
            f'**Procesos de la Ingeniería del Software** · 4º Grado en Ingeniería Informática · Universidad de Cantabria · Curso {CURSO}\n\n'
            'Diseño de una aplicación multicapa basada en componentes: **arquitectura, diseño detallado y plan de pruebas** (práctica 3.1), '
-           'e **implementación de la capa de negocio** (práctica 3.2).\n\n'
+           'e implementación de las capas de **negocio** (práctica 3.2), **persistencia** (práctica 3.3) y **presentación web** (práctica 3.4).\n\n'
            '> Documento generado con `docs/generar_informe.py` a partir de `3.1-supuestos.md`, `3.1-arquitectura.md`, '
-           '`3.1-diseno-detallado.md`, `3.1-plan-pruebas.md`, `3.2-implementacion.md` y `3.3-persistencia.md`. Si se cambia uno de ellos, se vuelve a generar. '
+           '`3.1-diseno-detallado.md`, `3.1-plan-pruebas.md`, `3.2-implementacion.md`, `3.3-persistencia.md` y `3.4-web.md`. Si se cambia uno de ellos, se vuelve a generar. '
            'Los diagramas son las imágenes exportadas del modelo StarUML `docs/modelo/UCHoteles-diseno.mdj`.\n\n'
            '## Índice\n\n1. Resumen del análisis de la especificación\n2. Supuestos\n3. Arquitectura\n'
            '4. Diseño detallado y comprobación de los casos de uso\n5. Plan de pruebas\n'
-           '6. Implementación de la capa de negocio (práctica 3.2)\n7. Capa de persistencia con JPA (práctica 3.3)\n\n---\n\n')
+           '6. Implementación de la capa de negocio (práctica 3.2)\n7. Capa de persistencia con JPA (práctica 3.3)\n8. Capa de presentación web (práctica 3.4)\n\n---\n\n')
     partes = [cab + RESUMEN]
     for titulo, f in SECCIONES:
         partes.append(f'---\n\n## {titulo}\n\n' + seccion(f, titulo.split('.')[0]))
@@ -210,6 +211,7 @@ def md_a_html(md):
 <p class="p3">Informe de la práctica 3.1: arquitectura, diseño detallado y plan de pruebas</p>
 <p class="p3">Práctica 3.2: implementación de la capa de negocio</p>
 <p class="p3">Práctica 3.3: capa de persistencia con JPA</p>
+<p class="p3">Práctica 3.4: capa de presentación web</p>
 <p class="p4">Procesos de la Ingeniería del Software<br>4º Grado en Ingeniería Informática<br>Facultad de Ciencias · Universidad de Cantabria<br>Curso {CURSO}</p>
 <p class="p5">{AUTOR}</p>
 <p style="page-break-before:always" class="titind">Índice</p>'''

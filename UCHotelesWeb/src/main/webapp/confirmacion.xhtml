@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:f="http://xmlns.jcp.org/jsf/core" xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets" xmlns:p="http://xmlns.jcp.org/jsf/passthrough">
+
+<ui:composition template="/WEB-INF/templates/layout.xhtml">
+	<ui:define name="metadata">
+		<f:metadata>
+			<!-- Sin los datos del paso anterior se vuelve al principio -->
+			<f:viewAction action="index.xhtml?faces-redirect=true" if="#{empty reservaBean.idReserva}" />
+		</f:metadata>
+	</ui:define>
+	<ui:define name="title">Confirmación de la reserva</ui:define>
+	<ui:define name="content">
+		<h:form id="confirmacion">
+			<p>
+				<h:outputText value="Número de reserva: " />
+				<h:outputText id="idReserva" value="#{reservaBean.idReserva}" />
+			</p>
+			<p>Guarde este número: lo necesitará, junto con su DNI, para consultar o cancelar la reserva.</p>
+			<h:commandButton id="btnCerrar" value="Cerrar" action="#{reservaBean.doCerrar}" />
+		</h:form>
+	</ui:define>
+</ui:composition>
+</html>

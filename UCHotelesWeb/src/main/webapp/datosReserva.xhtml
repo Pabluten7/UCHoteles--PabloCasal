@@ -5,6 +5,12 @@
 	xmlns:ui="http://xmlns.jcp.org/jsf/facelets" xmlns:p="http://xmlns.jcp.org/jsf/passthrough">
 
 <ui:composition template="/WEB-INF/templates/layout.xhtml">
+	<ui:define name="metadata">
+		<f:metadata>
+			<!-- Sin los datos del paso anterior se vuelve al principio -->
+			<f:viewAction action="index.xhtml?faces-redirect=true" if="#{reservaBean.importe eq 0}" />
+		</f:metadata>
+	</ui:define>
 	<ui:define name="title">Datos de la reserva</ui:define>
 	<ui:define name="content">
 		<h:form id="datos">
@@ -70,7 +76,7 @@
 				<h:message for="cvc" styleClass="error" />
 
 				<h:outputLabel for="mes" value="Mes de caducidad" />
-				<h:inputText id="mes" value="#{reservaBean.pago.mesCaducidad}" size="4" required="true"
+				<h:inputText id="mes" value="#{reservaBean.mesCaducidad}" size="4" required="true"
 					requiredMessage="Introduzca el mes de caducidad" converterMessage="Mes no válido"
 					validatorMessage="El mes tiene que estar entre 1 y 12">
 					<f:validateLongRange minimum="1" maximum="12" />
@@ -78,7 +84,7 @@
 				<h:message for="mes" styleClass="error" />
 
 				<h:outputLabel for="anho" value="Año de caducidad" />
-				<h:inputText id="anho" value="#{reservaBean.pago.anhoCaducidad}" size="4" required="true"
+				<h:inputText id="anho" value="#{reservaBean.anhoCaducidad}" size="4" required="true"
 					requiredMessage="Introduzca el año de caducidad" converterMessage="Año no válido"
 					validatorMessage="La tarjeta está caducada">
 					<f:validateLongRange minimum="#{reservaBean.anhoActual}" />

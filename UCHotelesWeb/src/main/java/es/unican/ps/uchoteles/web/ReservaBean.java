@@ -56,6 +56,8 @@ public class ReservaBean implements Serializable {
 	private double importe;
 	private DatosCliente cliente = new DatosCliente();
 	private DatosPago pago = new DatosPago();
+	private Integer mesCaducidad;
+	private Integer anhoCaducidad;
 	private Integer idReserva;
 
 	public ReservaBean() {
@@ -117,6 +119,8 @@ public class ReservaBean implements Serializable {
 	}
 
 	public String doEnviar() {
+		pago.setMesCaducidad(mesCaducidad);
+		pago.setAnhoCaducidad(anhoCaducidad);
 		try {
 			idReserva = procesoReserva.confirmarReserva(cliente, pago);
 		} catch (BloqueoCaducadoException | HabitacionNoDisponibleException e) {
@@ -129,6 +133,10 @@ public class ReservaBean implements Serializable {
 		// Los datos personales y de la tarjeta no se quedan en la sesión
 		cliente = new DatosCliente();
 		pago = new DatosPago();
+		mesCaducidad = null;
+		anhoCaducidad = null;
+		hotel = null;
+		importe = 0;
 		lineas = new ArrayList<LineaSeleccion>();
 		return CONFIRMACION + REDIRECT;
 	}
@@ -140,6 +148,7 @@ public class ReservaBean implements Serializable {
 	}
 
 	private String volverASeleccionar() {
+		importe = 0;
 		try {
 			cargarDisponibilidad();
 		} catch (OperacionNoValidaException | AccesoDatosException e) {
@@ -225,6 +234,22 @@ public class ReservaBean implements Serializable {
 
 	public DatosPago getPago() {
 		return pago;
+	}
+
+	public Integer getMesCaducidad() {
+		return mesCaducidad;
+	}
+
+	public void setMesCaducidad(Integer mesCaducidad) {
+		this.mesCaducidad = mesCaducidad;
+	}
+
+	public Integer getAnhoCaducidad() {
+		return anhoCaducidad;
+	}
+
+	public void setAnhoCaducidad(Integer anhoCaducidad) {
+		this.anhoCaducidad = anhoCaducidad;
 	}
 
 	public Integer getIdReserva() {

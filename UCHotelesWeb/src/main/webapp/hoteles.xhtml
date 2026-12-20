@@ -5,6 +5,12 @@
 	xmlns:ui="http://xmlns.jcp.org/jsf/facelets" xmlns:p="http://xmlns.jcp.org/jsf/passthrough">
 
 <ui:composition template="/WEB-INF/templates/layout.xhtml">
+	<ui:define name="metadata">
+		<f:metadata>
+			<!-- Sin los datos del paso anterior se vuelve al principio -->
+			<f:viewAction action="index.xhtml?faces-redirect=true" if="#{empty reservaBean.hoteles}" />
+		</f:metadata>
+	</ui:define>
 	<ui:define name="title">Lista de hoteles</ui:define>
 	<ui:define name="content">
 		<h:form id="hoteles">

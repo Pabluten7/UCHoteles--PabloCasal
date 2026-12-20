@@ -15,6 +15,7 @@
 		<module>UCHotelesWeb</module>
 		<module>UCHotelesIntegracion</module>
 		<module>UCHotelesEAR</module>
+		<module>UCHotelesAceptacion</module>
 	</modules>
 
 	<properties>

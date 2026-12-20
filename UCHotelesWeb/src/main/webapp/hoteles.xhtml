@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:f="http://xmlns.jcp.org/jsf/core" xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets" xmlns:p="http://xmlns.jcp.org/jsf/passthrough">
+
+<ui:composition template="/WEB-INF/templates/layout.xhtml">
+	<ui:define name="title">Lista de hoteles</ui:define>
+	<ui:define name="content">
+		<h:form id="hoteles">
+			<h:panelGrid columns="3">
+				<h:outputLabel for="entrada" value="Fecha de entrada" />
+				<h:inputText id="entrada" value="#{reservaBean.fechaEntrada}" p:type="date" required="true"
+					requiredMessage="Introduzca la fecha de entrada" converterMessage="Fecha de entrada no válida">
+					<f:convertDateTime type="localDate" pattern="yyyy-MM-dd" />
+				</h:inputText>
+				<h:message for="entrada" styleClass="error" />
+				<h:outputLabel for="salida" value="Fecha de salida" />
+				<h:inputText id="salida" value="#{reservaBean.fechaSalida}" p:type="date" required="true"
+					requiredMessage="Introduzca la fecha de salida" converterMessage="Fecha de salida no válida">
+					<f:convertDateTime type="localDate" pattern="yyyy-MM-dd" />
+				</h:inputText>
+				<h:message for="salida" styleClass="error" />
+			</h:panelGrid>
+
+			<h:dataTable id="tabla" value="#{reservaBean.hoteles}" var="hotel" styleClass="datos">
+				<h:column>
+					<f:facet name="header">Hotel</f:facet>
+					<h:outputText value="#{hotel.nombre}" />
+				</h:column>
+				<h:column>
+					<f:facet name="header">Categoría</f:facet>
+					<h:outputText value="#{hotel.categoria.ordinal() + 1} #{hotel.categoria.ordinal() eq 0 ? 'estrella' : 'estrellas'}" />
+				</h:column>
+				<h:column>
+					<f:facet name="header">Dirección</f:facet>
+					<h:outputText value="#{hotel.direccion}" />
+				</h:column>
+				<h:column>
+					<h:commandButton id="btnDisponibilidad" value="Consultar disponibilidad"
+						action="#{reservaBean.doConsultarDisponibilidad(hotel)}" />
+				</h:column>
+			</h:dataTable>
+
+			<h:button id="btnInicio" value="Inicio" outcome="index.xhtml" />
+		</h:form>
+	</ui:define>
+</ui:composition>
+</html>

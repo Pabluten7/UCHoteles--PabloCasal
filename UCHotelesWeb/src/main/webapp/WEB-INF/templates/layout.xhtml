@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:f="http://xmlns.jcp.org/jsf/core" xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets" xmlns:p="http://xmlns.jcp.org/jsf/passthrough">
+
+<h:head>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	<title>UCHoteles - <ui:insert name="title">Central de Reservas</ui:insert></title>
+	<style type="text/css">
+		body { font-family: Arial, sans-serif; margin: 2em; }
+		h1 { color: blue; }
+		h3 { color: green; }
+		table.datos { border-collapse: collapse; margin: 1em 0; }
+		table.datos th, table.datos td { border: 1px solid #555; padding: 4px 10px; }
+		.error { color: red; }
+	</style>
+</h:head>
+
+<h:body>
+	<h1><ui:insert name="title">Central de Reservas</ui:insert></h1>
+	<h:messages id="mensajes" globalOnly="true" styleClass="error" />
+	<ui:insert name="content" />
+	<hr />
+	<h3>Procesos de la Ingeniería del Software</h3>
+</h:body>
+</html>

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:f="http://xmlns.jcp.org/jsf/core" xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets" xmlns:p="http://xmlns.jcp.org/jsf/passthrough">
+
+<ui:composition template="/WEB-INF/templates/layout.xhtml">
+	<ui:define name="title">Datos de la reserva</ui:define>
+	<ui:define name="content">
+		<h:form id="datos">
+			<p>
+				<h:outputText value="Importe total: " />
+				<h:outputText id="importe" value="#{reservaBean.importe}">
+					<f:convertNumber pattern="0.00 €" locale="es_ES" />
+				</h:outputText>
+			</p>
+			<p>Las habitaciones quedan bloqueadas durante 10 minutos.</p>
+
+			<h:panelGrid columns="3">
+				<h:outputLabel for="nombre" value="Nombre" />
+				<h:inputText id="nombre" value="#{reservaBean.cliente.nombre}" required="true"
+					requiredMessage="Introduzca el nombre" />
+				<h:message for="nombre" styleClass="error" />
+
+				<h:outputLabel for="apellido1" value="Primer apellido" />
+				<h:inputText id="apellido1" value="#{reservaBean.cliente.primerApellido}" required="true"
+					requiredMessage="Introduzca el primer apellido" />
+				<h:message for="apellido1" styleClass="error" />
+
+				<h:outputLabel for="apellido2" value="Segundo apellido (opcional)" />
+				<h:inputText id="apellido2" value="#{reservaBean.cliente.segundoApellido}" />
+				<h:message for="apellido2" styleClass="error" />
+
+				<h:outputLabel for="dni" value="DNI" />
+				<h:inputText id="dni" value="#{reservaBean.cliente.dni}" required="true"
+					requiredMessage="Introduzca el DNI"
+					validatorMessage="El DNI tiene que tener 8 cifras y una letra mayúscula">
+					<f:validateRegex pattern="[0-9]{8}[A-Z]" />
+				</h:inputText>
+				<h:message for="dni" styleClass="error" />
+
+				<h:outputLabel for="email" value="Email" />
+				<h:inputText id="email" value="#{reservaBean.cliente.email}" required="true"
+					requiredMessage="Introduzca el email" validatorMessage="Email no válido">
+					<f:validateRegex pattern="[^@\s]+@[^@\s]+\.[^@\s]+" />
+				</h:inputText>
+				<h:message for="email" styleClass="error" />
+
+				<h:outputLabel for="tipo" value="Tipo de tarjeta" />
+				<h:selectOneMenu id="tipo" value="#{reservaBean.pago.tipo}" required="true"
+					requiredMessage="Elija el tipo de tarjeta">
+					<f:selectItem itemLabel="Elija una" noSelectionOption="true" />
+					<f:selectItems value="#{reservaBean.tiposTarjeta}" />
+				</h:selectOneMenu>
+				<h:message for="tipo" styleClass="error" />
+
+				<h:outputLabel for="numTarjeta" value="Número de tarjeta" />
+				<h:inputText id="numTarjeta" value="#{reservaBean.pago.numTarjeta}" required="true"
+					requiredMessage="Introduzca el número de tarjeta"
+					validatorMessage="El número de tarjeta tiene que tener entre 13 y 19 cifras">
+					<f:validateRegex pattern="[0-9]{13,19}" />
+				</h:inputText>
+				<h:message for="numTarjeta" styleClass="error" />
+
+				<h:outputLabel for="cvc" value="CVC" />
+				<h:inputSecret id="cvc" value="#{reservaBean.pago.cvc}" size="4" required="true"
+					requiredMessage="Introduzca el CVC" validatorMessage="El CVC tiene que tener 3 o 4 cifras">
+					<f:validateRegex pattern="[0-9]{3,4}" />
+				</h:inputSecret>
+				<h:message for="cvc" styleClass="error" />
+
+				<h:outputLabel for="mes" value="Mes de caducidad" />
+				<h:inputText id="mes" value="#{reservaBean.pago.mesCaducidad}" size="4" required="true"
+					requiredMessage="Introduzca el mes de caducidad" converterMessage="Mes no válido"
+					validatorMessage="El mes tiene que estar entre 1 y 12">
+					<f:validateLongRange minimum="1" maximum="12" />
+				</h:inputText>
+				<h:message for="mes" styleClass="error" />
+
+				<h:outputLabel for="anho" value="Año de caducidad" />
+				<h:inputText id="anho" value="#{reservaBean.pago.anhoCaducidad}" size="4" required="true"
+					requiredMessage="Introduzca el año de caducidad" converterMessage="Año no válido"
+					validatorMessage="La tarjeta está caducada">
+					<f:validateLongRange minimum="#{reservaBean.anhoActual}" />
+				</h:inputText>
+				<h:message for="anho" styleClass="error" />
+			</h:panelGrid>
+
+			<h:commandButton id="btnEnviar" value="Enviar" action="#{reservaBean.doEnviar}" />
+			<h:button id="btnVolver" value="Volver" outcome="disponibilidad.xhtml" />
+		</h:form>
+	</ui:define>
+</ui:composition>
+</html>

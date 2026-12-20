@@ -30,6 +30,12 @@
 			<version>0.0.1</version>
 			<type>ejb</type>
 		</dependency>
+		<dependency>
+			<groupId>es.unican.ps</groupId>
+			<artifactId>UCHotelesWeb</artifactId>
+			<version>0.0.1</version>
+			<type>war</type>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -57,6 +63,12 @@
 							<artifactId>UCHotelesBusiness</artifactId>
 							<bundleFileName>UCHotelesBusiness.jar</bundleFileName>
 						</ejbModule>
+						<webModule>
+							<groupId>es.unican.ps</groupId>
+							<artifactId>UCHotelesWeb</artifactId>
+							<bundleFileName>UCHotelesWeb.war</bundleFileName>
+							<contextRoot>/UCHoteles</contextRoot>
+						</webModule>
 					</modules>
 				</configuration>
 			</plugin>

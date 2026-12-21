@@ -20,6 +20,7 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 
+/** EJB sin estado de la capa de negocio que implementa IConsultaHoteles e IGestionHoteles. Lo llama la capa web y usa los DAO de hoteles y reservas */
 @Stateless
 @PermitAll
 public class GestionHoteles implements IConsultaHotelesLocal, IConsultaHotelesRemote, IGestionHotelesLocal,
@@ -31,24 +32,29 @@ public class GestionHoteles implements IConsultaHotelesLocal, IConsultaHotelesRe
 	@EJB
 	private IReservasDAOLocal reservasDAO;
 
+	/** Constructor que usa el contenedor. Los DAO se inyectan con @EJB */
 	public GestionHoteles() {
 	}
 
+	/** Constructor para las pruebas unitarias, que pasan los DAO simulados */
 	public GestionHoteles(IHotelesDAOLocal hotelesDAO, IReservasDAOLocal reservasDAO) {
 		this.hotelesDAO = hotelesDAO;
 		this.reservasDAO = reservasDAO;
 	}
 
+	/** CU-01: busca el hotel por su nombre en HotelesDAO */
 	@Override
 	public Hotel hotelPorNombre(String nombre) throws AccesoDatosException {
 		return hotelesDAO.hotelPorNombre(nombre);
 	}
 
+	/** CU-02: busca los hoteles de la localidad en HotelesDAO */
 	@Override
 	public List<Hotel> hotelesPorLocalidad(String localidad) throws AccesoDatosException {
 		return hotelesDAO.hotelesPorLocalidad(localidad);
 	}
 
+	/** CU-09: añade el tipo al hotel si no lo tenía y los datos son válidos, y guarda el hotel */
 	@Override
 	@RolesAllowed("GERENTE")
 	public Hotel anhadirTipoHabitacion(String nombreHotel, Habitacion habitacion)
@@ -66,6 +72,7 @@ public class GestionHoteles implements IConsultaHotelesLocal, IConsultaHotelesRe
 		return hotelesDAO.modificaHotel(hotel);
 	}
 
+	/** CU-08: cambia precio y disponibles de tipos que ya existen, y guarda el hotel */
 	@Override
 	@RolesAllowed("GERENTE")
 	public Hotel modificarHabitaciones(String nombreHotel, List<Habitacion> habitaciones)
@@ -88,6 +95,7 @@ public class GestionHoteles implements IConsultaHotelesLocal, IConsultaHotelesRe
 		return hotelesDAO.modificaHotel(hotel);
 	}
 
+	/** CU-10: quita el tipo si ninguna reserva del hotel lo usa (S14), y guarda el hotel */
 	@Override
 	@RolesAllowed("GERENTE")
 	public Hotel eliminarTipoHabitacion(String nombreHotel, TipoHabitacion tipo)
@@ -108,6 +116,7 @@ public class GestionHoteles implements IConsultaHotelesLocal, IConsultaHotelesRe
 		return hotelesDAO.modificaHotel(hotel);
 	}
 
+	/** Busca el hotel en el DAO y lanza OperacionNoValidaException si no existe */
 	private Hotel buscarHotel(String nombreHotel) throws OperacionNoValidaException, AccesoDatosException {
 		Hotel hotel = hotelesDAO.hotelPorNombre(nombreHotel);
 		if (hotel == null) {
@@ -116,6 +125,7 @@ public class GestionHoteles implements IConsultaHotelesLocal, IConsultaHotelesRe
 		return hotel;
 	}
 
+	/** Comprueba que el precio es mayor que 0 y las disponibles no son negativas (S15) */
 	private void comprobarDatos(Habitacion h) throws OperacionNoValidaException {
 		if (h.getPrecioPorNoche() <= 0) {
 			throw new OperacionNoValidaException("el precio por noche debe ser mayor que 0");

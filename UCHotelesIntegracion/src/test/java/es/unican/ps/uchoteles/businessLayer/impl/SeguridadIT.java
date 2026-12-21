@@ -47,6 +47,7 @@ public class SeguridadIT {
 
 	private final ProgrammaticLogin login = new ProgrammaticLogin();
 
+	/** Arranca el contenedor embebido con el realm file y los usuarios de prueba, y busca los EJB de negocio */
 	@BeforeAll
 	public static void initContainer() throws Exception {
 		String glassfishHome = System.getenv("GLASSFISH_HOME");
@@ -66,6 +67,7 @@ public class SeguridadIT {
 		consultaReservas = busca("GestionReservas", IConsultaReservasHotelRemote.class);
 	}
 
+	/** Cierra el contenedor */
 	@AfterAll
 	public static void closeContainer() {
 		if (ec != null) {
@@ -73,17 +75,20 @@ public class SeguridadIT {
 		}
 	}
 
+	/** Cierra la sesión del usuario después de cada prueba */
 	@AfterEach
 	public void salir() {
 		login.logout();
 	}
 
+	/** S2.a: sin identificarse funcionan las operaciones públicas y se deniegan las del gerente */
 	@Test
 	public void testS2a_sinIdentificarse() {
 		operacionesPublicas();
 		operacionesDeGerenteDenegadas();
 	}
 
+	/** S2.b: cliente1, sin el rol GERENTE, tampoco puede usar las del gerente */
 	@Test
 	public void testS2b_usuarioSinRolGerente() throws Exception {
 		login.login("cliente1", "cliente1".toCharArray(), "file", true);
@@ -91,6 +96,7 @@ public class SeguridadIT {
 		operacionesDeGerenteDenegadas();
 	}
 
+	/** S2.c: gerente1 pasa el control de acceso en todas las operaciones */
 	@Test
 	public void testS2c_gerente() throws Exception {
 		login.login("gerente1", "gerente1".toCharArray(), "file", true);
@@ -105,6 +111,7 @@ public class SeguridadIT {
 		assertDoesNotThrow(() -> consultaReservas.reservasHotel(HOTEL));
 	}
 
+	/** Las operaciones con @PermitAll no lanzan excepción */
 	private void operacionesPublicas() {
 		assertDoesNotThrow(() -> consultaHoteles.hotelPorNombre(HOTEL));
 		assertDoesNotThrow(() -> consultaHoteles.hotelesPorLocalidad(HOTEL));
@@ -112,6 +119,7 @@ public class SeguridadIT {
 		assertDoesNotThrow(() -> gestionReservas.cancelarReserva(-1, "44444444D"));
 	}
 
+	/** Las operaciones del gerente lanzan EJBAccessException */
 	private void operacionesDeGerenteDenegadas() {
 		assertThrows(EJBAccessException.class,
 				() -> gestionHoteles.anhadirTipoHabitacion(HOTEL, new Habitacion(TipoHabitacion.DOBLE, 50, 1)));

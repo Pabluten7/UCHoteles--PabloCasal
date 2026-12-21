@@ -44,12 +44,14 @@ public class ReservarIT {
 	private final List<WebDriver> navegadores = new ArrayList<WebDriver>();
 	private WebDriver driver;
 
+	/** Antes de cada prueba deja la base de datos como en el Anexo y abre Chrome */
 	@BeforeEach
 	public void inicializa() throws Exception {
 		cargarAnexo1();
 		driver = abrirNavegador();
 	}
 
+	/** Cierra todos los navegadores abiertos en la prueba */
 	@AfterEach
 	public void cerrarNavegadores() {
 		for (WebDriver n : navegadores) {
@@ -57,6 +59,7 @@ public class ReservarIT {
 		}
 	}
 
+	/** A1.a: reserva de dos tipos buscando el hotel por nombre. Comprueba libres, importe y lo que queda en la base de datos */
 	@Test
 	public void testA1a_reservaVariosTiposBuscandoPorNombre() throws Exception {
 		consultarPorNombre(driver, "Hotel Sardinero", D, D.plusDays(3));
@@ -90,6 +93,7 @@ public class ReservarIT {
 						+ "ON h.ID = l.Habitacion_FK WHERE l.Reserva_FK = 5"));
 	}
 
+	/** A1.b: reserva buscando por localidad, con entrada el mismo día que termina otra reserva */
 	@Test
 	public void testA1b_reservaBuscandoPorLocalidadElDiaQueTerminaOtra() throws Exception {
 		buscar(driver, "", "Santander");
@@ -116,12 +120,14 @@ public class ReservarIT {
 		assertEquals(5, numReservas());
 	}
 
+	/** A1.c: sin habitaciones libres sale "No hay disponibilidad, pruebe otras fechas" */
 	@Test
 	public void testA1c_sinDisponibilidad() throws Exception {
 		consultarPorNombre(driver, "Hotel Bahía", D, D.plusDays(2));
 		esperarMensaje(driver, "No hay disponibilidad, pruebe otras fechas");
 	}
 
+	/** A1.d: pedir más habitaciones de las libres da error y no se guarda nada */
 	@Test
 	public void testA1d_masHabitacionesDeLasLibres() throws Exception {
 		consultarPorNombre(driver, "Hotel Sardinero", D, D.plusDays(3));
@@ -132,6 +138,7 @@ public class ReservarIT {
 		assertEquals(4, numReservas());
 	}
 
+	/** A1.e: dos navegadores eligen la última DOBLE; el segundo en confirmar recibe el error (S2) */
 	@Test
 	public void testA1e_otroClienteReservaAntes() throws Exception {
 		WebDriver n1 = driver;
@@ -154,6 +161,7 @@ public class ReservarIT {
 		assertEquals(5, numReservas());
 	}
 
+	/** A1.g: entrada igual a la salida da "Operación no válida: fechas no válidas" */
 	@Test
 	public void testA1g_fechasNoValidas() throws Exception {
 		consultarPorNombre(driver, "Hotel Sardinero", D.plusDays(3), D.plusDays(3));
@@ -163,6 +171,7 @@ public class ReservarIT {
 
 	// ------------------------------------------------- Acciones del usuario --
 
+	/** Abre un Chrome (sin ventana si se pasa -Dheadless=true) */
 	private WebDriver abrirNavegador() {
 		ChromeOptions opciones = new ChromeOptions();
 		if (Boolean.getBoolean("headless")) {
@@ -173,6 +182,7 @@ public class ReservarIT {
 		return navegador;
 	}
 
+	/** Rellena el formulario de index y pulsa Buscar */
 	private void buscar(WebDriver n, String nombre, String localidad) {
 		n.get(URL);
 		escribir(n, "buscar:nombre", nombre);
@@ -180,6 +190,7 @@ public class ReservarIT {
 		n.findElement(By.id("buscar:btnBuscar")).click();
 	}
 
+	/** Pone las fechas y pulsa Consultar disponibilidad en la fila del hotel */
 	private void consultar(WebDriver n, String hotel, LocalDate entrada, LocalDate salida) {
 		escribirFecha(n, "hoteles:entrada", entrada);
 		escribirFecha(n, "hoteles:salida", salida);
@@ -187,18 +198,21 @@ public class ReservarIT {
 				+ "']//input[@value='Consultar disponibilidad']")).click();
 	}
 
+	/** Busca el hotel por nombre y consulta su disponibilidad */
 	private void consultarPorNombre(WebDriver n, String hotel, LocalDate entrada, LocalDate salida) {
 		buscar(n, hotel, "");
 		esperarPagina(n, "Lista de hoteles");
 		consultar(n, hotel, entrada, salida);
 	}
 
+	/** Escribe cuántas habitaciones se quieren de un tipo */
 	private void pedir(WebDriver n, String tipo, int numHabitaciones) {
 		WebElement campo = fila(n, tipo).findElement(By.tagName("input"));
 		campo.clear();
 		campo.sendKeys(String.valueOf(numHabitaciones));
 	}
 
+	/** Pulsa el botón Reservar */
 	private void reservar(WebDriver n) {
 		n.findElement(By.id("disponibilidad:btnReservar")).click();
 	}
@@ -208,6 +222,7 @@ public class ReservarIT {
 		enviar(n, "44444444D", "Laura", "Ruiz", "Gómez", "laura@correo.es", "4111111111111111", "123", "12", "2030");
 	}
 
+	/** Rellena los datos del cliente y de la tarjeta y pulsa Enviar */
 	private void enviar(WebDriver n, String dni, String nombre, String apellido1, String apellido2, String email,
 			String numTarjeta, String cvc, String mes, String anho) {
 		escribir(n, "datos:nombre", nombre);
@@ -223,6 +238,7 @@ public class ReservarIT {
 		n.findElement(By.id("datos:btnEnviar")).click();
 	}
 
+	/** Borra el campo y escribe el valor */
 	private void escribir(WebDriver n, String id, String valor) {
 		WebElement campo = n.findElement(By.id(id));
 		campo.clear();
@@ -237,28 +253,34 @@ public class ReservarIT {
 
 	// ------------------------------------------------------- Comprobaciones --
 
+	/** Espera a que el título h1 de la página sea el indicado */
 	private void esperarPagina(WebDriver n, String titulo) {
 		new WebDriverWait(n, Duration.ofSeconds(15))
 				.until(ExpectedConditions.textToBe(By.tagName("h1"), titulo));
 	}
 
+	/** Espera a que aparezca el mensaje de error indicado */
 	private void esperarMensaje(WebDriver n, String mensaje) {
 		new WebDriverWait(n, Duration.ofSeconds(15))
 				.until(ExpectedConditions.textToBe(By.id("mensajes"), mensaje));
 	}
 
+	/** Texto de un elemento por su id */
 	private String texto(WebDriver n, String id) {
 		return n.findElement(By.id(id)).getText();
 	}
 
+	/** Filas de la tabla de disponibilidad */
 	private List<WebElement> filas(WebDriver n) {
 		return n.findElements(By.cssSelector("[id='disponibilidad:tabla'] tbody tr"));
 	}
 
+	/** Fila de la tabla de disponibilidad de un tipo de habitación */
 	private WebElement fila(WebDriver n, String tipo) {
 		return n.findElement(By.xpath("//table[@id='disponibilidad:tabla']/tbody/tr[td[1]='" + tipo + "']"));
 	}
 
+	/** Comprueba las libres y el precio de un tipo en la tabla */
 	private void compruebaLinea(WebDriver n, String tipo, String libres, String precio) {
 		List<WebElement> celdas = fila(n, tipo).findElements(By.tagName("td"));
 		assertEquals(libres, celdas.get(1).getText());
@@ -267,10 +289,12 @@ public class ReservarIT {
 
 	// -------------------------------------------------------- Base de datos --
 
+	/** Conexión JDBC con la base de datos de la aplicación */
 	private static Connection conectar() throws Exception {
 		return DriverManager.getConnection(BD, "root", "root");
 	}
 
+	/** Ejecuta anexo1.sql para dejar la base de datos con los datos del plan de pruebas */
 	private static void cargarAnexo1() throws Exception {
 		String sql;
 		try (InputStream in = ReservarIT.class.getResourceAsStream("/anexo1.sql")) {
@@ -285,6 +309,7 @@ public class ReservarIT {
 		}
 	}
 
+	/** Ejecuta una consulta SQL y devuelve el primer valor */
 	private static String consulta(String sql) throws Exception {
 		try (Connection c = conectar(); Statement s = c.createStatement(); ResultSet r = s.executeQuery(sql)) {
 			r.next();
@@ -292,6 +317,7 @@ public class ReservarIT {
 		}
 	}
 
+	/** Número de reservas guardadas */
 	private static int numReservas() throws Exception {
 		return Integer.parseInt(consulta("SELECT COUNT(*) FROM Reservas"));
 	}

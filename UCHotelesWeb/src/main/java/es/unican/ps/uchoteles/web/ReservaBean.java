@@ -27,6 +27,8 @@ import jakarta.inject.Named;
  * Backing Bean del caso de uso Reservar (CU-03), que incluye buscar hotel (CU-01
  * y CU-02). Es de sesión porque la reserva ocupa varias páginas y porque
  * ProcesoReserva tiene estado: cada cliente necesita su propia instancia.
+ * Lo usan las vistas JSF y llama a la capa de negocio por IConsultaHoteles e
+ * IRealizarReserva, nunca a los DAO.
  */
 @SuppressWarnings("serial")
 @Named
@@ -60,6 +62,7 @@ public class ReservaBean implements Serializable {
 	private Integer anhoCaducidad;
 	private Integer idReserva;
 
+	/** Constructor vacío que necesita CDI */
 	public ReservaBean() {
 	}
 
@@ -89,6 +92,7 @@ public class ReservaBean implements Serializable {
 		return HOTELES + REDIRECT;
 	}
 
+	/** Botón de un hotel de la lista: consulta las habitaciones libres en las fechas y va a disponibilidad */
 	public String doConsultarDisponibilidad(Hotel elegido) {
 		hotel = elegido;
 		try {
@@ -102,6 +106,7 @@ public class ReservaBean implements Serializable {
 		return DISPONIBILIDAD + REDIRECT;
 	}
 
+	/** Botón Reservar: manda a negocio las habitaciones elegidas, guarda el importe y va a datosReserva */
 	public String doReservar() {
 		List<ReservaTipoHabitacion> seleccion = new ArrayList<ReservaTipoHabitacion>();
 		for (LineaSeleccion linea : lineas) {
@@ -118,6 +123,7 @@ public class ReservaBean implements Serializable {
 		return DATOS_RESERVA + REDIRECT;
 	}
 
+	/** Botón Enviar: comprueba que la tarjeta no está caducada, confirma la reserva y va a la confirmación */
 	public String doEnviar() {
 		// El año lo valida la vista; dentro del año actual también cuenta el mes
 		LocalDate hoy = LocalDate.now();
@@ -152,6 +158,7 @@ public class ReservaBean implements Serializable {
 		return INICIO + REDIRECT;
 	}
 
+	/** Si el bloqueo ha caducado o ya no hay habitaciones, recarga la disponibilidad para elegir otra vez */
 	private String volverASeleccionar() {
 		importe = 0;
 		try {
@@ -162,6 +169,7 @@ public class ReservaBean implements Serializable {
 		return DISPONIBILIDAD;
 	}
 
+	/** Pide la disponibilidad a ProcesoReserva y crea una línea por tipo de habitación */
 	private void cargarDisponibilidad() throws OperacionNoValidaException, AccesoDatosException {
 		lineas = new ArrayList<LineaSeleccion>();
 		for (DisponibilidadHabitacion d : procesoReserva.consultarDisponibilidad(hotel.getNombre(), fechaEntrada,
@@ -177,14 +185,17 @@ public class ReservaBean implements Serializable {
 		return null;
 	}
 
+	/** Tipos de tarjeta para el desplegable de datosReserva */
 	public TipoTarjeta[] getTiposTarjeta() {
 		return TipoTarjeta.values();
 	}
 
+	/** Año actual, para que la vista no deje elegir un año de caducidad pasado */
 	public int getAnhoActual() {
 		return LocalDate.now().getYear();
 	}
 
+	/** Getters y setters que usan las vistas JSF */
 	public String getNombre() {
 		return nombre;
 	}

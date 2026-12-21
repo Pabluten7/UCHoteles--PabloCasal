@@ -15,6 +15,7 @@ import jakarta.persistence.*;
 	@NamedQuery(name = "Reserva.porHotel", query = "SELECT r FROM Reserva r WHERE r.hotel.id = :idHotel ORDER BY r.id"),
 	@NamedQuery(name = "Reserva.todas", query = "SELECT r FROM Reserva r ORDER BY r.id")
 })
+/** Entidad JPA de una reserva con sus líneas, el cliente y el pago (tabla Reservas). Las consultas con nombre las usa ReservasDAO */
 public class Reserva implements Serializable {
 
 	@Id
@@ -37,19 +38,23 @@ public class Reserva implements Serializable {
 	@JoinColumn(name = "DatosPago_FK")
 	private DatosPago datosPago;
 
+	/** Constructor vacío que necesita JPA */
 	public Reserva() {
 	}
 
+	/** Crea una reserva de un hotel para unas fechas */
 	public Reserva(Hotel hotel, LocalDate fechaEntrada, LocalDate fechaSalida) {
 		this.hotel = hotel;
 		this.fechaEntrada = fechaEntrada;
 		this.fechaSalida = fechaSalida;
 	}
 
+	/** Número de noches de la reserva (el día de salida no cuenta) */
 	public int numNoches() {
 		return (int) ChronoUnit.DAYS.between(fechaEntrada, fechaSalida);
 	}
 
+	/** Importe derivado (S3): precio por noche de cada línea × habitaciones × noches */
 	public double getImporte() {
 		double precioNoche = 0;
 		for (ReservaTipoHabitacion rth : tiposHabitacion) {
@@ -58,6 +63,7 @@ public class Reserva implements Serializable {
 		return precioNoche * numNoches();
 	}
 
+	/** Getters y setters. Los usan JPA, la capa de negocio y las vistas JSF */
 	public Integer getId() {
 		return id;
 	}

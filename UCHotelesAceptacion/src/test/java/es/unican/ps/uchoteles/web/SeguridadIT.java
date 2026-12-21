@@ -26,6 +26,7 @@ public class SeguridadIT {
 
 	private WebDriver driver;
 
+	/** Abre Chrome aceptando el certificado autofirmado de GlassFish */
 	@BeforeEach
 	public void inicializa() {
 		ChromeOptions opciones = new ChromeOptions();
@@ -37,11 +38,13 @@ public class SeguridadIT {
 		driver = new ChromeDriver(opciones);
 	}
 
+	/** Cierra el navegador al terminar cada prueba */
 	@AfterEach
 	public void cerrarNavegador() {
 		driver.quit();
 	}
 
+	/** S1.a: entrar en la zona de gerentes sin identificarse lleva al formulario por HTTPS */
 	@Test
 	public void testS1a_sinIdentificarsePideUsuarioPorHttps() {
 		driver.get(URL + "gerente/gerente.xhtml");
@@ -49,6 +52,7 @@ public class SeguridadIT {
 		assertTrue(driver.getCurrentUrl().startsWith("https://"), driver.getCurrentUrl());
 	}
 
+	/** S1.b: gerente1 entra en la zona de gerentes */
 	@Test
 	public void testS1b_gerenteEntra() {
 		entrar("gerente1", "gerente1");
@@ -56,6 +60,7 @@ public class SeguridadIT {
 		assertEquals("gerente1", driver.findElement(By.id("usuario")).getText());
 	}
 
+	/** S1.c: con la contraseña mal no entra */
 	@Test
 	public void testS1c_contrasenhaIncorrecta() {
 		entrar("gerente1", "otra");
@@ -63,6 +68,7 @@ public class SeguridadIT {
 		assertEquals("Usuario o contraseña incorrectos", driver.findElement(By.id("errorAcceso")).getText());
 	}
 
+	/** S1.d: cliente1, que no tiene el rol GERENTE, recibe error 403 */
 	@Test
 	public void testS1d_usuarioSinRolGerente() {
 		entrar("cliente1", "cliente1");
@@ -71,12 +77,14 @@ public class SeguridadIT {
 		assertTrue(driver.findElements(By.id("usuario")).isEmpty());
 	}
 
+	/** S1.e: la parte de Reservar es pública y no pide usuario */
 	@Test
 	public void testS1e_reservarNoPideUsuario() {
 		driver.get(URL);
 		esperarPagina("Central de Reservas");
 	}
 
+	/** Va a la zona de gerentes y rellena el formulario de acceso */
 	private void entrar(String usuario, String contrasenha) {
 		driver.get(URL);
 		driver.findElement(By.id("accesoGerentes")).click();
@@ -86,6 +94,7 @@ public class SeguridadIT {
 		driver.findElement(By.id("btnEntrar")).click();
 	}
 
+	/** Espera a que el título h1 de la página sea el indicado */
 	private void esperarPagina(String titulo) {
 		new WebDriverWait(driver, Duration.ofSeconds(15))
 				.until(ExpectedConditions.textToBe(By.tagName("h1"), titulo));

@@ -33,6 +33,7 @@ import es.unican.ps.uchoteles.exceptions.AccesoDatosException;
 import es.unican.ps.uchoteles.exceptions.HabitacionNoDisponibleException;
 import es.unican.ps.uchoteles.exceptions.OperacionNoValidaException;
 
+/** Prueba unitaria de ProcesoReserva.seleccionarHabitaciones (casos UPR.1 del plan). Los DAO son mocks de Mockito con los datos del Anexo */
 public class ProcesoReservaTest {
 
 	private static final double DELTA = 0.001;
@@ -50,6 +51,7 @@ public class ProcesoReservaTest {
 	private DatosCliente cliente;
 	private DatosPago pago;
 
+	/** Crea el ProcesoReserva con los DAO simulados, que devuelven los hoteles y las reservas del Anexo */
 	@BeforeEach
 	public void inicializa() throws Exception {
 		MockitoAnnotations.openMocks(this);
@@ -81,14 +83,17 @@ public class ProcesoReservaTest {
 		pago = new DatosPago(TipoTarjeta.VISA, "4111111111111111", "123", 12, 2030);
 	}
 
+	/** Consulta previa P1: Hotel Sardinero de D a D+3 */
 	private void consultaP1() throws Exception {
 		sut.consultarDisponibilidad("Hotel Sardinero", D, D.plusDays(3));
 	}
 
+	/** Consulta previa P2: Hotel Bahía de D+2 a D+3 */
 	private void consultaP2() throws Exception {
 		sut.consultarDisponibilidad("Hotel Bahía", D.plusDays(2), D.plusDays(3));
 	}
 
+	/** UPR.1a: 1 DOBLE, que son todas las libres. Importe 270 */
 	@Test
 	public void testUPR1a_unTipoNIgualALibres() throws Exception {
 		consultaP1();
@@ -110,6 +115,7 @@ public class ProcesoReservaTest {
 		assertEquals(90.0, r.getTiposHabitacion().get(0).getPrecioPorNoche(), DELTA);
 	}
 
+	/** UPR.1b: 1 INDIVIDUAL. Importe 180 */
 	@Test
 	public void testUPR1b_unTipoNIgualA1() throws Exception {
 		consultaP1();
@@ -119,6 +125,7 @@ public class ProcesoReservaTest {
 		compruebaCasoValido(sardinero);
 	}
 
+	/** UPR.1c: 2 INDIVIDUAL y 1 DOBLE. Importe 630 */
 	@Test
 	public void testUPR1c_variosTipos() throws Exception {
 		consultaP1();
@@ -130,6 +137,7 @@ public class ProcesoReservaTest {
 		compruebaCasoValido(sardinero);
 	}
 
+	/** UPR.1d: 3 DOBLE una noche, el día que termina otra reserva. Importe 240 */
 	@Test
 	public void testUPR1d_unaNocheYReservaQueTerminaElDiaDeEntrada() throws Exception {
 		consultaP2();
@@ -139,6 +147,7 @@ public class ProcesoReservaTest {
 		compruebaCasoValido(bahia);
 	}
 
+	/** UPR.1e: una habitación más de las libres */
 	@Test
 	public void testUPR1e_nIgualALibresMasUno() throws Exception {
 		consultaP1();
@@ -149,6 +158,7 @@ public class ProcesoReservaTest {
 		compruebaCasoNoValido();
 	}
 
+	/** UPR.1f: más habitaciones de las libres */
 	@Test
 	public void testUPR1f_nMayorQueLibres() throws Exception {
 		consultaP1();
@@ -159,6 +169,7 @@ public class ProcesoReservaTest {
 		compruebaCasoNoValido();
 	}
 
+	/** UPR.1g: un tipo que tiene 0 libres */
 	@Test
 	public void testUPR1g_tipoConCeroLibres() throws Exception {
 		consultaP1();
@@ -171,6 +182,7 @@ public class ProcesoReservaTest {
 		compruebaCasoNoValido();
 	}
 
+	/** UPR.1h: un tipo que el hotel no tiene */
 	@Test
 	public void testUPR1h_tipoQueNoExisteEnElHotel() throws Exception {
 		consultaP1();
@@ -183,6 +195,7 @@ public class ProcesoReservaTest {
 		compruebaCasoNoValido();
 	}
 
+	/** UPR.1i: 0 habitaciones */
 	@Test
 	public void testUPR1i_nIgualA0() throws Exception {
 		consultaP1();
@@ -192,6 +205,7 @@ public class ProcesoReservaTest {
 		compruebaCasoNoValido();
 	}
 
+	/** UPR.1j: selección vacía */
 	@Test
 	public void testUPR1j_seleccionVacia() throws Exception {
 		consultaP1();
@@ -201,6 +215,7 @@ public class ProcesoReservaTest {
 		compruebaCasoNoValido();
 	}
 
+	/** UPR.1k: seleccionar sin haber consultado antes la disponibilidad */
 	@Test
 	public void testUPR1k_sinConsultaPrevia() throws Exception {
 		assertThrows(OperacionNoValidaException.class,
@@ -209,6 +224,7 @@ public class ProcesoReservaTest {
 		compruebaCasoNoValido();
 	}
 
+	/** UPR.1l: el DAO falla y llega AccesoDatosException */
 	@Test
 	public void testUPR1l_falloDeAccesoADatos() throws Exception {
 		consultaP1();
@@ -219,33 +235,39 @@ public class ProcesoReservaTest {
 		compruebaCasoNoValido();
 	}
 
+	/** En los casos válidos se consultan las reservas y no se guarda ninguna */
 	private void compruebaCasoValido(Hotel hotel) throws Exception {
 		verify(reservasDAOMock, times(2)).reservasPorHotel(hotel);
 		verify(reservasDAOMock, never()).creaReserva(any(Reserva.class));
 	}
 
+	/** En los casos no válidos no queda selección y no se guarda ninguna reserva */
 	private void compruebaCasoNoValido() throws Exception {
 		assertThrows(OperacionNoValidaException.class, () -> sut.confirmarReserva(cliente, pago));
 		verify(reservasDAOMock, never()).creaReserva(any(Reserva.class));
 	}
 
+	/** Crea un hotel de Santander con su id */
 	private static Hotel hotel(int id, String nombre, String direccion, Categoria categoria) {
 		Hotel h = new Hotel(nombre, direccion, "Santander", categoria);
 		h.setId(id);
 		return h;
 	}
 
+	/** Crea una reserva con su id */
 	private static Reserva reserva(int id, Hotel hotel, LocalDate entrada, LocalDate salida) {
 		Reserva r = new Reserva(hotel, entrada, salida);
 		r.setId(id);
 		return r;
 	}
 
+	/** Línea de reserva con el precio del hotel */
 	private static ReservaTipoHabitacion linea(Hotel hotel, TipoHabitacion tipo, int n) {
 		Habitacion h = hotel.habitacionDeTipo(tipo);
 		return new ReservaTipoHabitacion(h, n, h.getPrecioPorNoche());
 	}
 
+	/** Selección de un solo tipo, como la que manda la web */
 	private static List<ReservaTipoHabitacion> seleccion(Hotel hotel, TipoHabitacion tipo, int n) {
 		List<ReservaTipoHabitacion> sel = new ArrayList<ReservaTipoHabitacion>();
 		sel.add(new ReservaTipoHabitacion(hotel.habitacionDeTipo(tipo), n));

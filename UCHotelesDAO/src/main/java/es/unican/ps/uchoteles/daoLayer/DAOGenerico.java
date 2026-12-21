@@ -21,6 +21,7 @@ public abstract class DAOGenerico<T> {
 
 	private final Class<T> claseEntidad;
 
+	/** Guarda la clase de la entidad, que hace falta para find y para las consultas */
 	protected DAOGenerico(Class<T> claseEntidad) {
 		this.claseEntidad = claseEntidad;
 	}
@@ -28,6 +29,7 @@ public abstract class DAOGenerico<T> {
 	/** EntityManager con el que trabaja el DAO. */
 	protected abstract EntityManager getEntityManager();
 
+	/** Guarda una entidad nueva y la devuelve ya con su id */
 	protected T crea(T entidad) throws AccesoDatosException {
 		try {
 			EntityManager em = getEntityManager();
@@ -39,6 +41,7 @@ public abstract class DAOGenerico<T> {
 		}
 	}
 
+	/** Guarda los cambios de una entidad */
 	protected T modifica(T entidad) throws AccesoDatosException {
 		try {
 			EntityManager em = getEntityManager();
@@ -50,6 +53,7 @@ public abstract class DAOGenerico<T> {
 		}
 	}
 
+	/** Borra la entidad con ese id y la devuelve, o null si no existía */
 	protected T elimina(Object id) throws AccesoDatosException {
 		try {
 			EntityManager em = getEntityManager();
@@ -65,6 +69,7 @@ public abstract class DAOGenerico<T> {
 		}
 	}
 
+	/** Busca una entidad por su id, o null si no existe */
 	protected T porId(Object id) throws AccesoDatosException {
 		if (id == null) {
 			return null;

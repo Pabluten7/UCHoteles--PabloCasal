@@ -49,6 +49,7 @@ public class ReservasDAOTest {
 	private Hotel bahia;
 	private Hotel picos;
 
+	/** Crea el EntityManager de la unidad de pruebas, carga el Anexo y crea el DAO con él */
 	@BeforeEach
 	public void setUp() {
 		emf = Persistence.createEntityManagerFactory("UCHotelesTestPU");
@@ -58,6 +59,7 @@ public class ReservasDAOTest {
 		sut = new ReservasDAO(em);
 	}
 
+	/** Cierra el EntityManager y la factoría */
 	@AfterEach
 	public void tearDown() {
 		if (em != null && em.isOpen()) {
@@ -68,6 +70,7 @@ public class ReservasDAOTest {
 		}
 	}
 
+	/** URD.1a: hotel con varias reservas. Salen las 1, 2 y 3 con sus líneas */
 	@Test
 	public void testURD1a_hotelConVariasReservas() throws AccesoDatosException {
 		assertEquals(1, sardinero.getId());
@@ -88,6 +91,7 @@ public class ReservasDAOTest {
 		assertEquals(D.plusDays(10), reservas.get(2).getFechaEntrada());
 	}
 
+	/** URD.1b: hotel con una reserva */
 	@Test
 	public void testURD1b_hotelConUnaReserva() throws AccesoDatosException {
 		assertEquals(2, bahia.getId());
@@ -98,6 +102,7 @@ public class ReservasDAOTest {
 		compruebaLinea(reservas.get(0), 0, TipoHabitacion.DOBLE, 3, 80.0);
 	}
 
+	/** URD.1c: hotel sin reservas, lista vacía */
 	@Test
 	public void testURD1c_hotelSinReservas() throws AccesoDatosException {
 		assertEquals(3, picos.getId());
@@ -107,6 +112,7 @@ public class ReservasDAOTest {
 		assertTrue(reservas.isEmpty());
 	}
 
+	/** URD.1d: hotel que no está guardado, lista vacía */
 	@Test
 	public void testURD1d_hotelNoGuardado() throws AccesoDatosException {
 		Hotel noGuardado = new Hotel("Hotel Inexistente", "Calle Falsa 1", "Santander", Categoria.ONE_STAR);
@@ -117,6 +123,7 @@ public class ReservasDAOTest {
 		assertTrue(reservas.isEmpty());
 	}
 
+	/** URD.1e: si la base de datos no responde llega AccesoDatosException */
 	@Test
 	public void testURD1e_baseDeDatosNoAccesible() {
 		// BD no accesible: el EntityManager falla en cualquier consulta, como
@@ -133,6 +140,7 @@ public class ReservasDAOTest {
 	// Anexo 1 del plan de pruebas (D = hoy + 30 días)
 	// ---------------------------------------------------------------------
 
+	/** Guarda los hoteles y las reservas del Anexo */
 	private void cargarAnexo1() {
 		em.getTransaction().begin();
 
@@ -169,6 +177,7 @@ public class ReservasDAOTest {
 		em.getTransaction().commit();
 	}
 
+	/** Guarda una reserva con sus líneas, cliente y pago */
 	private void persisteReserva(Hotel hotel, LocalDate entrada, LocalDate salida, DatosCliente cliente,
 			DatosPago pago, ReservaTipoHabitacion... lineas) {
 		Reserva r = new Reserva(hotel, entrada, salida);
@@ -181,20 +190,24 @@ public class ReservasDAOTest {
 		em.flush();
 	}
 
+	/** Línea de reserva con el precio del hotel */
 	private static ReservaTipoHabitacion linea(Hotel hotel, TipoHabitacion tipo, int n) {
 		Habitacion h = hotel.habitacionDeTipo(tipo);
 		return new ReservaTipoHabitacion(h, n, h.getPrecioPorNoche());
 	}
 
+	/** Copia de los datos de un cliente, porque cada reserva tiene los suyos */
 	private static DatosCliente copia(DatosCliente c) {
 		return new DatosCliente(c.getDni(), c.getNombre(), c.getPrimerApellido(), c.getSegundoApellido(),
 				c.getEmail());
 	}
 
+	/** Datos de pago de prueba con el tipo de tarjeta indicado */
 	private static DatosPago pago(TipoTarjeta tipo) {
 		return new DatosPago(tipo, "4111111111111111", "123", 12, 2030);
 	}
 
+	/** Ids de una lista de reservas */
 	private static List<Integer> ids(List<Reserva> reservas) {
 		List<Integer> ids = new ArrayList<Integer>();
 		for (Reserva r : reservas) {
@@ -203,6 +216,7 @@ public class ReservasDAOTest {
 		return ids;
 	}
 
+	/** Comprueba el tipo, el número y el precio de una línea de la reserva */
 	private static void compruebaLinea(Reserva r, int i, TipoHabitacion tipo, int n, double precio) {
 		ReservaTipoHabitacion l = r.getTiposHabitacion().get(i);
 		assertEquals(tipo, l.getHabitacion().getTipo());

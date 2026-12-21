@@ -20,14 +20,14 @@ La aplicación se despliega en un único `UCHoteles.ear` que contiene:
 
 ## Documentación
 
-- `docs/`: informe de la práctica (3.1: arquitectura, diseño detallado y plan de pruebas; 3.2: implementación de la capa de negocio; 3.3: capa de persistencia; 3.4: capa web) y material de análisis.
+- `docs/`: informe de la práctica (3.1: arquitectura, diseño detallado y plan de pruebas; 3.2: implementación de la capa de negocio; 3.3: capa de persistencia; 3.4: capa web; 3.5: seguridad) y material de análisis.
 
 ## Compilar y desplegar
 
 - Requisitos (práctica 3.3): MySQL 8.0.30 con las bases de datos `uchoteles` y `uchoteles_test`, y en GlassFish el pool `UCHotelesPool` y el recurso `jdbc/uchoteles` (ver `docs/3.3-persistencia.md`).
 - `mvn clean install` compila los módulos, pasa las pruebas unitarias y las de integración y genera `UCHotelesEAR/target/UCHoteles.ear`. Las de integración necesitan la variable `GLASSFISH_HOME` y el dominio de GlassFish parado; para saltarlas: `mvn clean install -DskipITs`.
 - `asadmin deploy --force=true UCHotelesEAR/target/UCHoteles.ear` lo despliega en GlassFish. La web queda en `http://localhost:8081/UCHoteles/`.
-- `mvn verify -pl UCHotelesAceptacion -DskipAceptacion=false` pasa las pruebas de Selenium sobre la aplicación desplegada (con GlassFish y MySQL arrancados). Borra los datos de `uchoteles` y carga los de prueba (ver `docs/3.4-web.md`).
+- `mvn verify -pl UCHotelesAceptacion -DskipAceptacion=false` pasa las pruebas de Selenium sobre la aplicación desplegada (con GlassFish y MySQL arrancados). Borra los datos de `uchoteles` y carga los de prueba (ver `docs/3.4-web.md`). Las de seguridad necesitan además los usuarios `gerente1` y `cliente1` en GlassFish (ver `docs/3.5-seguridad.md`).
 
 ## Flujo de trabajo con Git
 

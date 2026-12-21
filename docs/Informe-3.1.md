@@ -2,9 +2,9 @@
 
 **Procesos de la Ingeniería del Software** · 4º Grado en Ingeniería Informática · Universidad de Cantabria · Curso 2026-27
 
-Diseño de una aplicación multicapa basada en componentes: **arquitectura, diseño detallado y plan de pruebas** (práctica 3.1), e implementación de las capas de **negocio** (práctica 3.2), **persistencia** (práctica 3.3) y **presentación web** (práctica 3.4).
+Diseño de una aplicación multicapa basada en componentes: **arquitectura, diseño detallado y plan de pruebas** (práctica 3.1), e implementación de las capas de **negocio** (práctica 3.2), **persistencia** (práctica 3.3) y **presentación web** (práctica 3.4), y **seguridad** (práctica 3.5).
 
-> Documento generado con `docs/generar_informe.py` a partir de `3.1-supuestos.md`, `3.1-arquitectura.md`, `3.1-diseno-detallado.md`, `3.1-plan-pruebas.md`, `3.2-implementacion.md`, `3.3-persistencia.md` y `3.4-web.md`. Si se cambia uno de ellos, se vuelve a generar. Los diagramas son las imágenes exportadas del modelo StarUML `docs/modelo/UCHoteles-diseno.mdj`.
+> Documento generado con `docs/generar_informe.py` a partir de `3.1-supuestos.md`, `3.1-arquitectura.md`, `3.1-diseno-detallado.md`, `3.1-plan-pruebas.md`, `3.2-implementacion.md`, `3.3-persistencia.md`, `3.4-web.md` y `3.5-seguridad.md`. Si se cambia uno de ellos, se vuelve a generar. Los diagramas son las imágenes exportadas del modelo StarUML `docs/modelo/UCHoteles-diseno.mdj`.
 
 ## Índice
 
@@ -16,6 +16,7 @@ Diseño de una aplicación multicapa basada en componentes: **arquitectura, dise
 6. Implementación de la capa de negocio (práctica 3.2)
 7. Capa de persistencia con JPA (práctica 3.3)
 8. Capa de presentación web (práctica 3.4)
+9. Seguridad (práctica 3.5)
 
 ---
 
@@ -103,13 +104,13 @@ Todos estos supuestos se reflejan en la arquitectura (`3.1-arquitectura.md`), el
 | S10 | 8. Nombres de casos de uso | Se usan los nombres del texto de la especificación. Los del diagrama se tratan como alias. |
 | S11 | 9. Mensajes sin texto | Para CU-08 (7a) y CU-10 (5a) se usa el mensaje "Operación no válida", acompañado del motivo. |
 | S12 | 10. Búsqueda por nombre | La búsqueda es exacta. El nombre del hotel es único y lo identifica. La búsqueda por localidad también es exacta. |
-| S13 | 11. Gerente y hotel | No se restringe qué hotel gestiona cada gerente. El control de acceso queda fuera del alcance de esta entrega. |
+| S13 | 11. Gerente y hotel | No se restringe qué hotel gestiona cada gerente: cualquier gerente puede gestionar todos. El control de acceso se define en la práctica 3.5. |
 | S14 | 12. Eliminar un tipo con reservas | No se puede eliminar un tipo de habitación si **alguna reserva** lo incluye. Así ninguna reserva guardada queda apuntando a un tipo que ya no existe. En ese caso se muestra el error de CU-10 (5a). |
 | S15 | — (CU-08) | Al modificar: el precio por noche tiene que ser mayor que 0 y `disponibles` no puede ser negativo. Si no se cumple, se muestra el error de CU-08 (7a). |
 | S16 | — (CU-09) | No se puede añadir un tipo que ya existe en el hotel. Los datos tienen que cumplir lo mismo que en S15. Si no, se muestra un error de operación no válida. |
 | S17 | — (CU-05) | La cancelación se permite si faltan **2 días o más** para la fecha de entrada (hoy ≤ `fechaEntrada` − 2 días). Si faltan menos, se muestra "Límite de cancelación de reserva sobrepasado". |
 | S18 | — (CU-07) | Las reservas de un hotel se ordenan por `fechaEntrada` ascendente. |
-| S19 | 13. Elementos sobrantes del `.mdj` | Se toman como válidas las figuras del PDF. *Login* y *Gestión de acceso* quedan fuera del alcance de esta entrega. |
+| S19 | 13. Elementos sobrantes del `.mdj` | Se toman como válidas las figuras del PDF. *Login* y *Gestión de acceso* se tratan en la práctica 3.5. |
 | S20 | — (todos) | "Error en acceso a datos" se muestra ante cualquier fallo de la capa de persistencia. |
 
 ---
@@ -944,7 +945,7 @@ Requisitos para ejecutarla: MySQL arrancado, la variable de entorno `GLASSFISH_H
 
 ## 8. Capa de presentación web (práctica 3.4)
 
-La práctica 3.4 desarrolla la parte de la interfaz web que corresponde a realizar una reserva (CU-03, que incluye CU-01 y CU-02), la despliega con el resto de la aplicación y la comprueba con las pruebas de aceptación del plan. El enunciado dice que basta con esa funcionalidad, así que las vistas de consultar y cancelar reservas y las del gerente no se implementan.
+La práctica 3.4 desarrolla la parte de la interfaz web que corresponde a realizar una reserva (CU-03, que incluye CU-01 y CU-02), la despliega con el resto de la aplicación y la comprueba con las pruebas de aceptación del plan. El enunciado dice que basta con esa funcionalidad, así que las vistas de consultar y cancelar reservas y las del gerente no se implementan. La práctica 3.5 añade una vista del gerente sin funcionalidad, para el control de accesos.
 
 ---
 
@@ -1099,3 +1100,107 @@ Resultado: **6 pruebas, 0 fallos, 0 errores**.
 Selenium Manager, incluido en Selenium, descarga el ChromeDriver que corresponde a la versión de Chrome instalada. `anexo1.sql` borra todo lo que haya en la base de datos `uchoteles`. Como cambia los datos sin pasar por JPA, si GlassFish lleva arrancado desde otro día hay que volver a desplegar la aplicación antes de las pruebas, para vaciar la caché de EclipseLink.
 
 GitHub Actions compila estas pruebas, pero no las ejecuta, porque allí no hay GlassFish.
+
+---
+
+## 9. Seguridad (práctica 3.5)
+
+La práctica 3.5 restringe el acceso a las páginas y a los métodos de los componentes de negocio según el rol del usuario. La seguridad es declarativa: la aplica el contenedor a partir de las anotaciones de los beans y de `web.xml`, sin código propio.
+
+---
+
+### 9.1 Política de control de accesos
+
+La especificación dice que cualquier usuario puede realizar y gestionar reservas, y que los gerentes gestionan los hoteles. De ahí salen los roles:
+
+| Actor | Rol | Acceso |
+|---|---|---|
+| Usuario | Ninguno. No se identifica | Buscar hoteles, reservar, y consultar y cancelar una reserva (CU-01 a CU-05) |
+| Gerente Hotel | `GERENTE` | Lo anterior y además las reservas de un hotel y la gestión de sus tipos de habitación (CU-07 a CU-10) |
+
+CU-06 (Consultar hotel) usa la misma operación pública que CU-01, `hotelPorNombre`. Su vista sí queda en la zona de gerentes.
+
+Quien reserva no necesita una cuenta: la especificación no pide registrarse, y para consultar o cancelar una reserva hay que dar su identificador y el DNI. Cualquier gerente puede gestionar cualquier hotel (S13).
+
+---
+
+### 9.2 Usuarios en GlassFish
+
+Se dan de alta en el realm `file` de GlassFish, el que se usa por defecto:
+
+| Usuario | Grupo | Para qué |
+|---|---|---|
+| `gerente1`, `gerente2` | `GERENTE` | Gerentes |
+| `cliente1` | `USUARIO` | Usuario identificado que no es gerente. Sirve para comprobar que se le deniega el acceso |
+
+Son usuarios de prueba y la contraseña de cada uno es su propio nombre. Se crean desde la consola de administración (*Configurations > server-config > Security > Realms > file > Manage Users*) o con `asadmin create-file-user --groups GERENTE --authrealmname file gerente1`.
+
+El rol se llama igual que el grupo, así que no hace falta un descriptor `glassfish-web.xml` ni `glassfish-ejb-jar.xml` que los relacione. Para eso GlassFish tiene que tener activada la opción *Default Principal To Role Mapping* (*server-config > Security*), que en este servidor lo está. Se comprueba con `asadmin get configs.config.server-config.security-service.activate-default-principal-to-role-mapping`.
+
+---
+
+### 9.3 Capa de negocio
+
+Los beans se anotan con `@PermitAll` en la clase, y las operaciones del gerente con `@RolesAllowed("GERENTE")`, que tiene prioridad sobre la anotación de la clase:
+
+| Componente | Operaciones públicas (`@PermitAll`) | Solo `GERENTE` (`@RolesAllowed`) |
+|---|---|---|
+| `GestionHoteles` | `hotelPorNombre`, `hotelesPorLocalidad` | `anhadirTipoHabitacion`, `modificarHabitaciones`, `eliminarTipoHabitacion` |
+| `GestionReservas` | `consultarReserva`, `cancelarReserva` | `reservasHotel` |
+| `ProcesoReserva` | Todas | — |
+
+`@PermitAll` es el valor por defecto. Se escribe para que se vea que el acceso público es intencionado. Si alguien sin el rol llama a una operación del gerente, el contenedor lanza `EJBAccessException` y el método no se ejecuta. Las interfaces y la lógica de negocio no cambian.
+
+---
+
+### 9.4 Capa de presentación web
+
+La configuración está en `web.xml`:
+
+- **`security-constraint`** sobre `/gerente/*`: solo entra el rol `GERENTE` y siempre por HTTPS (`CONFIDENTIAL`), porque se envía una contraseña. GlassFish redirige del puerto 8081 al 8181.
+- **`login-config`** de tipo `FORM` con el realm `file`, la página `login.xhtml` y la página de error `error.xhtml`.
+- **`security-role`** con el rol `GERENTE`.
+
+El resto de páginas no tiene restricción, así que se puede reservar sin identificarse.
+
+| Vista nueva | Qué muestra |
+|---|---|
+| `gerente/gerente.xhtml` | La vista del gerente, con un mensaje y el nombre del usuario, como permite el enunciado. No tiene funcionalidad |
+| `login.xhtml` | Formulario de usuario y contraseña (`j_security_check`) |
+| `error.xhtml` | "Usuario o contraseña incorrectos" y un enlace para volver a intentarlo |
+
+En `index.xhtml` se añade el enlace *Acceso gerentes*. El certificado de GlassFish es autofirmado, así que el navegador muestra un aviso la primera vez.
+
+![Figura 10. Página de acceso de los gerentes](capturas/3.5-login.png)
+
+![Figura 11. Vista del gerente](capturas/3.5-gerente.png)
+
+---
+
+### 9.5 Comprobación del control de accesos
+
+**Capa web.** Clase `SeguridadIT` de `UCHotelesAceptacion`, con Selenium sobre la aplicación desplegada:
+
+| Caso | Acción | Resultado obtenido | ¿Pasa? |
+|---|---|---|---|
+| S1.a | Abrir la vista del gerente sin identificarse | Página de acceso, por HTTPS | Sí |
+| S1.b | Entrar como `gerente1` | Vista del gerente | Sí |
+| S1.c | Entrar como `gerente1` con otra contraseña | "Usuario o contraseña incorrectos" | Sí |
+| S1.d | Entrar como `cliente1` | Error 403, acceso prohibido | Sí |
+| S1.e | Abrir la página de inicio | Se muestra sin pedir usuario | Sí |
+
+![Figura 12. Caso S1.d: usuario sin el rol GERENTE](capturas/3.5-prohibido.png)
+
+**Capa de negocio.** Clase `SeguridadIT` de `UCHotelesIntegracion`, con el contenedor embebido. Da de alta sus propios usuarios en ese contenedor y llama a los beans por su vista `Remote`, sin pasar por la web:
+
+| Caso | Usuario | Operaciones públicas | Operaciones del gerente | ¿Pasa? |
+|---|---|---|---|---|
+| S2.a | Sin identificar | Permitidas | `EJBAccessException` | Sí |
+| S2.b | `cliente1` | Permitidas | `EJBAccessException` | Sí |
+| S2.c | `gerente1` | Permitidas | Permitidas | Sí |
+
+Las operaciones públicas que se comprueban son las cuatro de `GestionHoteles` y `GestionReservas`. Las de `ProcesoReserva` las cubren `ProcesoReservaIT` y `ReservarIT`, que reservan sin identificarse.
+
+Resultado: **8 pruebas, 0 fallos, 0 errores**. También se han repetido las pruebas de las prácticas anteriores (unitarias, `ProcesoReservaIT` y `ReservarIT`) y siguen pasando.
+
+Se ejecutan con los mismos comandos y requisitos que las demás pruebas de su módulo. Como ahora hay dos clases con contenedor embebido en `UCHotelesIntegracion`, cada una se ejecuta en su propia máquina virtual (`reuseForks` a `false`).

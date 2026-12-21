@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<!-- Formulario de acceso a la zona de gerentes (j_security_check, realm file) -->
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:f="http://xmlns.jcp.org/jsf/core" xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets" xmlns:p="http://xmlns.jcp.org/jsf/passthrough">
+
+<ui:composition template="/WEB-INF/templates/layout.xhtml">
+	<ui:define name="title">Acceso de gerentes</ui:define>
+	<ui:define name="content">
+		<!-- j_security_check, j_username y j_password los atiende el contenedor -->
+		<form name="loginForm" action="j_security_check" method="post">
+			<p><label for="j_username">Usuario </label><input type="text" id="j_username" name="j_username" /></p>
+			<p><label for="j_password">Contraseña </label><input type="password" id="j_password" name="j_password" /></p>
+			<p><input type="submit" id="btnEntrar" value="Entrar" /></p>
+		</form>
+	</ui:define>
+</ui:composition>
+</html>

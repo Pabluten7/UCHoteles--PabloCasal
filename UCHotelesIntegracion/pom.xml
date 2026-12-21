@@ -53,6 +53,8 @@
 				<configuration>
 					<argLine>--add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.naming/javax.naming.spi=ALL-UNNAMED</argLine>
 					<useModulePath>false</useModulePath>
+					<!-- Un contenedor embebido por clase de prueba, cada uno en su JVM -->
+					<reuseForks>false</reuseForks>
 				</configuration>
 				<executions>
 					<execution>

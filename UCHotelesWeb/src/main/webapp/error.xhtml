@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<!-- Página de error del formulario de acceso del gerente (usuario o contraseña incorrectos) -->
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:f="http://xmlns.jcp.org/jsf/core" xmlns:h="http://xmlns.jcp.org/jsf/html"
+	xmlns:ui="http://xmlns.jcp.org/jsf/facelets" xmlns:p="http://xmlns.jcp.org/jsf/passthrough">
+
+<ui:composition template="/WEB-INF/templates/layout.xhtml">
+	<ui:define name="title">Error de acceso</ui:define>
+	<ui:define name="content">
+		<p class="error" id="errorAcceso">Usuario o contraseña incorrectos</p>
+		<p><h:link outcome="/gerente/gerente" value="Volver a intentarlo" /></p>
+	</ui:define>
+</ui:composition>
+</html>

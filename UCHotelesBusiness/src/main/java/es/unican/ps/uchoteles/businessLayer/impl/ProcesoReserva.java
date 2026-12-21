@@ -26,12 +26,16 @@ import es.unican.ps.uchoteles.exceptions.AccesoDatosException;
 import es.unican.ps.uchoteles.exceptions.BloqueoCaducadoException;
 import es.unican.ps.uchoteles.exceptions.HabitacionNoDisponibleException;
 import es.unican.ps.uchoteles.exceptions.OperacionNoValidaException;
+import jakarta.annotation.security.PermitAll;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateful;
 
+/** EJB con estado de la capa de negocio que implementa IRealizarReserva. Cada cliente tiene el suyo y guarda el hotel, las fechas y la selección entre los pasos (S2) */
 @Stateful
+@PermitAll
 public class ProcesoReserva implements IRealizarReservaLocal, IRealizarReservaRemote {
 
+	/** Tiempo máximo entre seleccionar las habitaciones y confirmar la reserva (S2) */
 	public static final Duration TIEMPO_BLOQUEO = Duration.ofMinutes(10);
 
 	@EJB
@@ -46,14 +50,17 @@ public class ProcesoReserva implements IRealizarReservaLocal, IRealizarReservaRe
 	private List<ReservaTipoHabitacion> seleccion;
 	private LocalDateTime instanteSeleccion;
 
+	/** Constructor que usa el contenedor. Los DAO se inyectan con @EJB */
 	public ProcesoReserva() {
 	}
 
+	/** Constructor para las pruebas unitarias, que pasan los DAO simulados */
 	public ProcesoReserva(IHotelesDAOLocal hotelesDAO, IReservasDAOLocal reservasDAO) {
 		this.hotelesDAO = hotelesDAO;
 		this.reservasDAO = reservasDAO;
 	}
 
+	/** Paso 1 de CU-03: valida las fechas (S6), busca el hotel en el DAO, guarda hotel y fechas y devuelve los tipos con habitaciones libres */
 	@Override
 	public List<DisponibilidadHabitacion> consultarDisponibilidad(String nombreHotel, LocalDate fechaEntrada,
 			LocalDate fechaSalida) throws OperacionNoValidaException, AccesoDatosException {
@@ -83,6 +90,7 @@ public class ProcesoReserva implements IRealizarReservaLocal, IRealizarReservaRe
 		return disponibilidad;
 	}
 
+	/** Paso 2 de CU-03: valida la selección, comprueba la disponibilidad otra vez, guarda la selección con la hora y calcula el importe (S3) */
 	@Override
 	public double seleccionarHabitaciones(List<ReservaTipoHabitacion> seleccion)
 			throws HabitacionNoDisponibleException, OperacionNoValidaException, AccesoDatosException {
@@ -109,6 +117,7 @@ public class ProcesoReserva implements IRealizarReservaLocal, IRealizarReservaRe
 		return importe;
 	}
 
+	/** Paso 3 de CU-03: comprueba el bloqueo de 10 minutos y la disponibilidad, guarda la reserva con ReservasDAO y limpia el estado */
 	@Override
 	public Integer confirmarReserva(DatosCliente cliente, DatosPago pago) throws BloqueoCaducadoException,
 			HabitacionNoDisponibleException, OperacionNoValidaException, AccesoDatosException {
@@ -150,6 +159,7 @@ public class ProcesoReserva implements IRealizarReservaLocal, IRealizarReservaRe
 		return guardada.getId();
 	}
 
+	/** Valida las líneas de la selección y suma las habitaciones pedidas de cada tipo */
 	private Map<TipoHabitacion, Integer> habitacionesPedidas(List<ReservaTipoHabitacion> seleccion)
 			throws OperacionNoValidaException {
 		if (seleccion == null || seleccion.isEmpty()) {
@@ -168,6 +178,7 @@ public class ProcesoReserva implements IRealizarReservaLocal, IRealizarReservaRe
 		return pedidas;
 	}
 
+	/** Lanza HabitacionNoDisponibleException si de algún tipo se piden más de las que quedan libres */
 	private void comprobarDisponibilidad(Map<TipoHabitacion, Integer> pedidas)
 			throws HabitacionNoDisponibleException, AccesoDatosException {
 		Map<TipoHabitacion, Integer> libres = calcularLibres(hotel, fechaEntrada, fechaSalida);
@@ -179,6 +190,7 @@ public class ProcesoReserva implements IRealizarReservaLocal, IRealizarReservaRe
 		}
 	}
 
+	/** Libres de cada tipo = disponibles menos las de las reservas que se solapan con las fechas (S1). Pide las reservas a ReservasDAO */
 	private Map<TipoHabitacion, Integer> calcularLibres(Hotel h, LocalDate entrada, LocalDate salida)
 			throws AccesoDatosException {
 		Map<TipoHabitacion, Integer> libres = new EnumMap<TipoHabitacion, Integer>(TipoHabitacion.class);

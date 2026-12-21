@@ -32,6 +32,33 @@
 		<location>/index.xhtml</location>
 	</error-page>
 
+	<!-- Seguridad (práctica 3.5): la vista del gerente solo es para el rol GERENTE y por HTTPS -->
+	<security-constraint>
+		<web-resource-collection>
+			<web-resource-name>Zona de gerentes</web-resource-name>
+			<url-pattern>/gerente/*</url-pattern>
+		</web-resource-collection>
+		<auth-constraint>
+			<role-name>GERENTE</role-name>
+		</auth-constraint>
+		<user-data-constraint>
+			<transport-guarantee>CONFIDENTIAL</transport-guarantee>
+		</user-data-constraint>
+	</security-constraint>
+
+	<security-role>
+		<role-name>GERENTE</role-name>
+	</security-role>
+
+	<login-config>
+		<auth-method>FORM</auth-method>
+		<realm-name>file</realm-name>
+		<form-login-config>
+			<form-login-page>/login.xhtml</form-login-page>
+			<form-error-page>/error.xhtml</form-error-page>
+		</form-login-config>
+	</login-config>
+
 	<!-- Tildes y eñes en los formularios -->
 	<request-character-encoding>UTF-8</request-character-encoding>
 	<response-character-encoding>UTF-8</response-character-encoding>

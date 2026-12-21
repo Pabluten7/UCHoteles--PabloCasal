@@ -4,6 +4,7 @@ import java.io.Serializable;
 
 import jakarta.persistence.*;
 
+/** Entidad JPA con los datos de la tarjeta de una reserva (tabla DatosPagos). Se guarda en cascada con la reserva */
 @SuppressWarnings("serial")
 @Entity
 @Table(name = "DatosPagos")
@@ -23,9 +24,11 @@ public class DatosPago implements Serializable {
 	@Column(name = "anhoCad")
 	private int anhoCaducidad;
 
+	/** Constructor vacío que necesitan JPA y JSF */
 	public DatosPago() {
 	}
 
+	/** Crea los datos de pago con todos sus campos */
 	public DatosPago(TipoTarjeta tipo, String numTarjeta, String cvc, int mesCaducidad, int anhoCaducidad) {
 		this.tipo = tipo;
 		this.numTarjeta = numTarjeta;
@@ -34,6 +37,7 @@ public class DatosPago implements Serializable {
 		this.anhoCaducidad = anhoCaducidad;
 	}
 
+	/** Getters y setters. Los usan JPA, la capa de negocio y las vistas JSF */
 	public Integer getId() {
 		return id;
 	}

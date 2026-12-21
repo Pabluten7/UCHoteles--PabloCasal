@@ -14,6 +14,7 @@ import jakarta.persistence.*;
 	@NamedQuery(name = "Hotel.porLocalidad", query = "SELECT h FROM Hotel h WHERE h.localidad = :localidad ORDER BY h.nombre"),
 	@NamedQuery(name = "Hotel.todos", query = "SELECT h FROM Hotel h ORDER BY h.nombre")
 })
+/** Entidad JPA de un hotel con sus tipos de habitación (tabla Hoteles). Las consultas con nombre las usa HotelesDAO */
 public class Hotel implements Serializable {
 
 	@Id
@@ -32,9 +33,11 @@ public class Hotel implements Serializable {
 	@JoinColumn(name = "Hotel_FK")
 	private List<Habitacion> habitaciones = new ArrayList<Habitacion>();
 
+	/** Constructor vacío que necesita JPA */
 	public Hotel() {
 	}
 
+	/** Crea un hotel sin habitaciones */
 	public Hotel(String nombre, String direccion, String localidad, Categoria categoria) {
 		this.nombre = nombre;
 		this.direccion = direccion;
@@ -42,6 +45,7 @@ public class Hotel implements Serializable {
 		this.categoria = categoria;
 	}
 
+	/** Devuelve la habitación de ese tipo, o null si el hotel no la tiene */
 	public Habitacion habitacionDeTipo(TipoHabitacion tipo) {
 		for (Habitacion h : habitaciones) {
 			if (h.getTipo() == tipo) {
@@ -51,6 +55,7 @@ public class Hotel implements Serializable {
 		return null;
 	}
 
+	/** Getters y setters. Los usan JPA, la capa de negocio y las vistas JSF */
 	public Integer getId() {
 		return id;
 	}

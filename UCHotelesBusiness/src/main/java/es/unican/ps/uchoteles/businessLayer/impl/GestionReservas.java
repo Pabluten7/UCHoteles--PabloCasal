@@ -16,10 +16,13 @@ import es.unican.ps.uchoteles.entities.Reserva;
 import es.unican.ps.uchoteles.exceptions.AccesoDatosException;
 import es.unican.ps.uchoteles.exceptions.LimiteCancelacionException;
 import es.unican.ps.uchoteles.exceptions.ReservaNoAccesibleException;
+import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 
 @Stateless
+@PermitAll
 public class GestionReservas implements IGestionReservasLocal, IGestionReservasRemote, IConsultaReservasHotelLocal,
 		IConsultaReservasHotelRemote {
 
@@ -66,6 +69,7 @@ public class GestionReservas implements IGestionReservasLocal, IGestionReservasR
 	}
 
 	@Override
+	@RolesAllowed("GERENTE")
 	public List<Reserva> reservasHotel(String nombreHotel) throws AccesoDatosException {
 		Hotel hotel = hotelesDAO.hotelPorNombre(nombreHotel);
 		List<Reserva> reservas = new ArrayList<Reserva>();

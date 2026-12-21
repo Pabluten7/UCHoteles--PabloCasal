@@ -26,10 +26,12 @@ import es.unican.ps.uchoteles.exceptions.AccesoDatosException;
 import es.unican.ps.uchoteles.exceptions.BloqueoCaducadoException;
 import es.unican.ps.uchoteles.exceptions.HabitacionNoDisponibleException;
 import es.unican.ps.uchoteles.exceptions.OperacionNoValidaException;
+import jakarta.annotation.security.PermitAll;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateful;
 
 @Stateful
+@PermitAll
 public class ProcesoReserva implements IRealizarReservaLocal, IRealizarReservaRemote {
 
 	public static final Duration TIEMPO_BLOQUEO = Duration.ofMinutes(10);

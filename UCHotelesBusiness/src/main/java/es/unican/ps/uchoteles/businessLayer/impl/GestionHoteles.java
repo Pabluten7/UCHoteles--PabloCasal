@@ -15,10 +15,13 @@ import es.unican.ps.uchoteles.entities.ReservaTipoHabitacion;
 import es.unican.ps.uchoteles.entities.TipoHabitacion;
 import es.unican.ps.uchoteles.exceptions.AccesoDatosException;
 import es.unican.ps.uchoteles.exceptions.OperacionNoValidaException;
+import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 
 @Stateless
+@PermitAll
 public class GestionHoteles implements IConsultaHotelesLocal, IConsultaHotelesRemote, IGestionHotelesLocal,
 		IGestionHotelesRemote {
 
@@ -47,6 +50,7 @@ public class GestionHoteles implements IConsultaHotelesLocal, IConsultaHotelesRe
 	}
 
 	@Override
+	@RolesAllowed("GERENTE")
 	public Hotel anhadirTipoHabitacion(String nombreHotel, Habitacion habitacion)
 			throws OperacionNoValidaException, AccesoDatosException {
 		Hotel hotel = buscarHotel(nombreHotel);
@@ -63,6 +67,7 @@ public class GestionHoteles implements IConsultaHotelesLocal, IConsultaHotelesRe
 	}
 
 	@Override
+	@RolesAllowed("GERENTE")
 	public Hotel modificarHabitaciones(String nombreHotel, List<Habitacion> habitaciones)
 			throws OperacionNoValidaException, AccesoDatosException {
 		if (habitaciones == null || habitaciones.isEmpty()) {
@@ -84,6 +89,7 @@ public class GestionHoteles implements IConsultaHotelesLocal, IConsultaHotelesRe
 	}
 
 	@Override
+	@RolesAllowed("GERENTE")
 	public Hotel eliminarTipoHabitacion(String nombreHotel, TipoHabitacion tipo)
 			throws OperacionNoValidaException, AccesoDatosException {
 		Hotel hotel = buscarHotel(nombreHotel);

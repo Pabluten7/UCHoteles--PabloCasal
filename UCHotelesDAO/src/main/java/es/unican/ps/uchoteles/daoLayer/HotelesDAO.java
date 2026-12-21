@@ -41,7 +41,7 @@ public class HotelesDAO extends DAOGenerico<Hotel> implements IHotelesDAOLocal, 
 
 	@Override
 	public Hotel eliminaHotel(Hotel hotel) throws AccesoDatosException {
-		return hotel == null ? null : elimina(hotel, hotel.getId());
+		return hotel == null ? null : elimina(hotel.getId());
 	}
 
 	@Override

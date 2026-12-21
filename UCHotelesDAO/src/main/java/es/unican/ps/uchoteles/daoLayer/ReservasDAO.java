@@ -43,7 +43,7 @@ public class ReservasDAO extends DAOGenerico<Reserva> implements IReservasDAOLoc
 
 	@Override
 	public Reserva eliminaReserva(Reserva reserva) throws AccesoDatosException {
-		return reserva == null ? null : elimina(reserva, reserva.getId());
+		return reserva == null ? null : elimina(reserva.getId());
 	}
 
 	@Override

@@ -16,7 +16,7 @@ La aplicación se despliega en un único `UCHoteles.ear` que contiene:
 | UCHotelesIntegracion | — (no se empaqueta) | Pruebas de integración negocio + DAO con el contenedor embebido |
 | UCHotelesWeb | `UCHotelesWeb.war` | Componentes de la capa de presentación web (práctica 3.4) |
 | UCHotelesEAR | `UCHoteles.ear` | Empaquetado de la aplicación completa |
-| UCHotelesAceptacion | — (no se empaqueta) | Pruebas de aceptación de Reservar con Selenium |
+| UCHotelesAceptacion | — (no se empaqueta) | Pruebas de aceptación de Reservar y de seguridad con Selenium |
 
 ## Documentación
 

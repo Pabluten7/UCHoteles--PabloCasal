@@ -50,7 +50,7 @@ public abstract class DAOGenerico<T> {
 		}
 	}
 
-	protected T elimina(T entidad, Object id) throws AccesoDatosException {
+	protected T elimina(Object id) throws AccesoDatosException {
 		try {
 			EntityManager em = getEntityManager();
 			T gestionada = id == null ? null : em.find(claseEntidad, id);

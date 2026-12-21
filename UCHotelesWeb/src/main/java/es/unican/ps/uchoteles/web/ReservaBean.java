@@ -119,6 +119,11 @@ public class ReservaBean implements Serializable {
 	}
 
 	public String doEnviar() {
+		// El año lo valida la vista; dentro del año actual también cuenta el mes
+		LocalDate hoy = LocalDate.now();
+		if (anhoCaducidad == hoy.getYear() && mesCaducidad < hoy.getMonthValue()) {
+			return error("La tarjeta está caducada");
+		}
 		pago.setMesCaducidad(mesCaducidad);
 		pago.setAnhoCaducidad(anhoCaducidad);
 		try {
